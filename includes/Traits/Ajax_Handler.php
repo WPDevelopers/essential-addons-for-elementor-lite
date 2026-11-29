@@ -981,6 +981,38 @@ trait Ajax_Handler {
 		// Set visibility
 		$wc_args['visibility'] = 'visible';
 
+		// Price / SKU sorting (and the best-selling / top-rated product filters) order by a
+		// product meta value, which needs a meta_key. That key was stripped from the client
+		// args at the top of this method — a visitor must not be able to sort or filter by an
+		// arbitrary private meta field. Re-derive it here from the widget's own saved settings
+		// (the trusted source), so the one legitimate case keeps working on page 2+ (#1048)
+		// while the security property holds. WC_Product_Query only honours a top-level meta_key
+		// for ordering, so set it directly rather than as a meta_query clause. The sort
+		// direction stays as the client requested for price/SKU; the two product filters pin
+		// their own order, matching Product_Grid / Woo_Product_Gallery query building.
+		$orderby_setting = isset( $settings['orderby'] ) ? $settings['orderby'] : '';
+		$filter_setting  = isset( $settings['eael_product_grid_product_filter'] )
+			? $settings['eael_product_grid_product_filter']
+			: ( isset( $settings['eael_product_gallery_product_filter'] ) ? $settings['eael_product_gallery_product_filter'] : '' );
+
+		if ( '_price' === $orderby_setting ) {
+			$wc_args['orderby']  = 'meta_value_num';
+			$wc_args['meta_key'] = '_price';
+		} elseif ( '_sku' === $orderby_setting ) {
+			$wc_args['orderby']  = 'meta_value';
+			$wc_args['meta_key'] = '_sku';
+		}
+
+		if ( 'best-selling-products' === $filter_setting ) {
+			$wc_args['orderby']  = 'meta_value_num';
+			$wc_args['meta_key'] = 'total_sales';
+			$wc_args['order']    = 'DESC';
+		} elseif ( 'top-products' === $filter_setting ) {
+			$wc_args['orderby']  = 'meta_value_num';
+			$wc_args['meta_key'] = '_wc_average_rating';
+			$wc_args['order']    = 'DESC';
+		}
+
 		return $wc_args;
 	}
 
