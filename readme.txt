@@ -355,7 +355,7 @@ Nothing below is contacted until you set up the widget or option that uses it.
 
 == Changelog ==
 
-= 6.8.10 - 26/11/2026 =
+= 6.8.10 - 29/11/2026 =
 
 - Improved: EA Hover Effect | The reveal content can now be opened with the keyboard, not only with a mouse hover
 - Improved: Security Enhancement
