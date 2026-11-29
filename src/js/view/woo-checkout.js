@@ -61,7 +61,7 @@ var WooCheckout = function ($scope, $) {
       },
    ); // eslint-disable-line max-len
 
-   $(document.body).bind("update_checkout", () => {
+   $(document.body).on("update_checkout", () => {
       render_order_review_template();
    });
 

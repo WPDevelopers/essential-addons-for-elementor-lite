@@ -417,7 +417,7 @@
 
 				return {
 					id: parseInt( this.value, 10 ),
-					title: $.trim( $row.find( '.row-title' ).text() ),
+					title: $row.find( '.row-title' ).text().trim(),
 				};
 			} )
 			.get();
@@ -546,7 +546,7 @@
 		var type = $form.find( '[name="type"]' ).val();
 		var status = $form.find( '[name="status"]' ).val();
 		var active = $form.find( '[name="active"]' ).val();
-		var priority = $.trim( String( $priority.val() || '' ) );
+		var priority = String( $priority.val() || '' ).trim();
 
 		if ( ! ids.length ) {
 			fail( i18n.bulkNoSelection );
@@ -616,7 +616,7 @@
 	 * Priority now does too.
 	 */
 	function isValidPriority( value ) {
-		var raw = $.trim( String( value === undefined || value === null ? '' : value ) );
+		var raw = String( value === undefined || value === null ? '' : value ).trim();
 
 		if ( '' === raw ) {
 			return false;
