@@ -358,7 +358,6 @@ Nothing below is contacted until you set up the widget or option that uses it.
 = 6.8.10 - 29/11/2026 =
 
 - Improved: EA Hover Effect | The reveal content can now be opened with the keyboard, not only with a mouse hover
-- Improved: Compatibility with WordPress 7.2
 - Improved: Security Enhancement
 - Fixed: EA Mega Menu | The menu did not open on tap on touchscreen laptops
 - Fixed: Widgets could stop working on a page using a JavaScript delay or optimization plugin when JS Print Method was set to "Internal"
