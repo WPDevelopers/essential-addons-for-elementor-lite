@@ -41,7 +41,7 @@ eael.hooks.addAction("init", "ea", () => {
 			}
 
 			// Remove multiple click event for nested accordion
-			$accordionHeader.unbind("click");
+			$accordionHeader.off("click");
 
 			$accordionHeader.click(function (e) {
 				e.preventDefault();
