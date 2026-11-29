@@ -216,6 +216,9 @@ trait Ajax_Handler {
 		}
 
 		if ( $class == '\Essential_Addons_Elementor\Elements\Post_Grid' ) {
+			// Same "Terms From" mapping as Post_Grid::render(), so Load More cards show the same terms.
+			$settings = HelperClass::eael_post_grid_terms_settings( $settings );
+
 			$eael_lang_suffix = HelperClass::eael_lang_suffix( $page_id );
 			$settings['read_more_button_text']       = get_transient( 'eael_post_grid_read_more_button_text_' . $widget_id . $eael_lang_suffix );
 			$settings['excerpt_expanison_indicator'] = get_transient( 'eael_post_grid_excerpt_expanison_indicator_' . $widget_id . $eael_lang_suffix );
@@ -892,6 +895,16 @@ trait Ajax_Handler {
 	 * @return array WC_Product_Query compatible arguments
 	 */
 	private function convert_pagination_args_to_wc_product_query( $args, $settings ) {
+		// The pagination / product-gallery requests that reach here are unsigned: $args is
+		// parsed straight from the visitor's own request and carries no server signature.
+		// Drop every meta query var so a visitor cannot filter products by arbitrary custom
+		// fields — a meta query can be used to read private meta (cost prices, supplier SKUs,
+		// other plugins' data) one guess at a time. This mirrors the removal that
+		// eael_restrict_unsigned_load_more_args() already performs for unsigned Load More.
+		foreach ( [ 'meta_query', 'meta_key', 'meta_value', 'meta_value_num', 'meta_compare', 'meta_compare_key', 'meta_type', 'meta_type_key' ] as $meta_key ) {
+			unset( $args[ $meta_key ] );
+		}
+
 		$wc_args = [
 			'paginate' => true,
 			'return' => 'objects',
@@ -967,6 +980,38 @@ trait Ajax_Handler {
 
 		// Set visibility
 		$wc_args['visibility'] = 'visible';
+
+		// Price / SKU sorting (and the best-selling / top-rated product filters) order by a
+		// product meta value, which needs a meta_key. That key was stripped from the client
+		// args at the top of this method — a visitor must not be able to sort or filter by an
+		// arbitrary private meta field. Re-derive it here from the widget's own saved settings
+		// (the trusted source), so the one legitimate case keeps working on page 2+ (#1048)
+		// while the security property holds. WC_Product_Query only honours a top-level meta_key
+		// for ordering, so set it directly rather than as a meta_query clause. The sort
+		// direction stays as the client requested for price/SKU; the two product filters pin
+		// their own order, matching Product_Grid / Woo_Product_Gallery query building.
+		$orderby_setting = isset( $settings['orderby'] ) ? $settings['orderby'] : '';
+		$filter_setting  = isset( $settings['eael_product_grid_product_filter'] )
+			? $settings['eael_product_grid_product_filter']
+			: ( isset( $settings['eael_product_gallery_product_filter'] ) ? $settings['eael_product_gallery_product_filter'] : '' );
+
+		if ( '_price' === $orderby_setting ) {
+			$wc_args['orderby']  = 'meta_value_num';
+			$wc_args['meta_key'] = '_price';
+		} elseif ( '_sku' === $orderby_setting ) {
+			$wc_args['orderby']  = 'meta_value';
+			$wc_args['meta_key'] = '_sku';
+		}
+
+		if ( 'best-selling-products' === $filter_setting ) {
+			$wc_args['orderby']  = 'meta_value_num';
+			$wc_args['meta_key'] = 'total_sales';
+			$wc_args['order']    = 'DESC';
+		} elseif ( 'top-products' === $filter_setting ) {
+			$wc_args['orderby']  = 'meta_value_num';
+			$wc_args['meta_key'] = '_wc_average_rating';
+			$wc_args['order']    = 'DESC';
+		}
 
 		return $wc_args;
 	}

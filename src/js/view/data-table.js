@@ -2,7 +2,7 @@ var dataTable = function($scope, $) {
 	var $_this = $scope.find(".eael-data-table-wrap"),
 		$id = $_this.data("table_id");
 
-	if (typeof enableProSorter !== "undefined" && $.isFunction(enableProSorter)) {
+	if (typeof enableProSorter === "function") {
 		$(document).ready(function() {
 			enableProSorter(jQuery, $_this);
 		});
