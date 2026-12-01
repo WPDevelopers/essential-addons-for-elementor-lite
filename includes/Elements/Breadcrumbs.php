@@ -835,8 +835,10 @@ class Breadcrumbs extends Widget_Base {
 			}
 			// Titles, terms and the search phrase can hold square brackets. Encode them so the
 			// breadcrumb never reads as a shortcode when the page content is filtered later.
+			// Hex entities on purpose: do_shortcode() turns &#91; and &#93; back into brackets
+			// (unescape_invalid_shortcodes), and Elementor runs it more than once on templates.
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where it is built.
-			echo str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], ob_get_clean() );
+			echo str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], ob_get_clean() );
 			?>
 		</div>
 		<?php

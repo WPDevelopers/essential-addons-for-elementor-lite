@@ -9,16 +9,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Files uploaded through the image profile fields of the Login | Register Form.
  *
- * They are kept as private attachments in a folder of their own, under random
- * file names, left out of media listings, and served only to users who may
- * edit the user who uploaded them (site admins, and that user).
+ * They are kept as private attachments under random file names, in a folder
+ * whose name is a per-site secret, so their web address cannot be guessed on
+ * any web server (.htaccess is an extra layer for Apache only). Their real
+ * address and path are never shown: REST, the media library and the attachment
+ * itself only give the handler URL, and the files are served only to users who
+ * may edit the user who uploaded them (site admins, and that user).
  *
  * @since 6.8.11
  */
 class Registration_Uploads {
 
-	/** Folder inside the uploads directory. */
+	/** Start of the folder name inside the uploads directory. A random part follows. */
 	const DIR = 'eael-lr-private';
+
+	/** Option that holds this site's folder name. */
+	const DIR_OPTION = 'eael_lr_private_dir';
 
 	/** Post meta that marks an attachment as a registration upload. */
 	const FLAG = '_eael_lr_private_upload';
@@ -44,6 +50,10 @@ class Registration_Uploads {
 		add_filter( 'wp_calculate_image_srcset', [ __CLASS__, 'filter_image_srcset' ], 10, 5 );
 		add_filter( 'rest_attachment_query', [ __CLASS__, 'exclude_from_query' ] );
 		add_filter( 'ajax_query_attachments_args', [ __CLASS__, 'exclude_from_query' ] );
+		add_action( 'pre_get_posts', [ __CLASS__, 'exclude_from_media_list' ] );
+		add_filter( 'map_meta_cap', [ __CLASS__, 'restrict_caps' ], 10, 4 );
+		add_filter( 'rest_prepare_attachment', [ __CLASS__, 'filter_rest_response' ], 10, 2 );
+		add_filter( 'wp_prepare_attachment_for_js', [ __CLASS__, 'filter_attachment_for_js' ], 10, 2 );
 		add_action( 'wp_ajax_' . self::ACTION, [ __CLASS__, 'serve' ] );
 
 		add_action( self::CRON, [ __CLASS__, 'migrate_batch' ] );
@@ -90,6 +100,7 @@ class Registration_Uploads {
 
 		if ( ! is_wp_error( $attachment_id ) ) {
 			update_post_meta( $attachment_id, self::FLAG, 1 );
+			self::hide_guid( $attachment_id );
 		}
 
 		return $attachment_id;
@@ -103,7 +114,7 @@ class Registration_Uploads {
 	 * @return array
 	 */
 	public static function filter_upload_dir( $dirs ) {
-		$dirs['subdir'] = '/' . self::DIR;
+		$dirs['subdir'] = '/' . self::dir_name();
 		$dirs['path']   = $dirs['basedir'] . $dirs['subdir'];
 		$dirs['url']    = $dirs['baseurl'] . $dirs['subdir'];
 
@@ -125,10 +136,27 @@ class Registration_Uploads {
 	}
 
 	/**
-	 * Create the private folder with files that block direct web access.
+	 * This site's private folder name: a fixed prefix and a random part, created once.
 	 *
-	 * The .htaccess file covers Apache. On other servers the random file names
-	 * keep the files from being found, as nothing lists them any more.
+	 * @return string
+	 */
+	public static function dir_name() {
+		$name = get_option( self::DIR_OPTION );
+		if ( ! is_string( $name ) || ! preg_match( '/^' . self::DIR . '-[a-z0-9]{32}$/', $name ) ) {
+			$name = self::DIR . '-' . strtolower( wp_generate_password( 32, false ) );
+			update_option( self::DIR_OPTION, $name, false );
+		}
+
+		return $name;
+	}
+
+	/**
+	 * Create the private folder with files that block listing and direct access.
+	 *
+	 * Protection does not depend on these files: the folder name is a per-site
+	 * secret and the file names are random, so the files cannot be found on any
+	 * web server. The .htaccess file is an extra layer on Apache, and index.php
+	 * stops folder listing where it is enabled.
 	 *
 	 * @return string|false Folder path, or false if it could not be created.
 	 */
@@ -138,7 +166,7 @@ class Registration_Uploads {
 			return false;
 		}
 
-		$dir = trailingslashit( $uploads['basedir'] ) . self::DIR;
+		$dir = trailingslashit( $uploads['basedir'] ) . self::dir_name();
 		if ( ! wp_mkdir_p( $dir ) ) {
 			return false;
 		}
@@ -250,6 +278,128 @@ class Registration_Uploads {
 		$args['meta_query'] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 
 		return $args;
+	}
+
+	/**
+	 * Leave registration uploads out of the media library list view.
+	 *
+	 * @param \WP_Query $query Query.
+	 */
+	public static function exclude_from_media_list( $query ) {
+		global $pagenow;
+
+		if ( ! is_admin() || ! $query->is_main_query() || 'upload.php' !== $pagenow ) {
+			return;
+		}
+
+		$query->set( 'meta_query', self::exclude_from_query( [ 'meta_query' => $query->get( 'meta_query' ) ] )['meta_query'] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+	}
+
+	/**
+	 * Only users who may edit the uploader can read, edit or delete a registration
+	 * upload, whatever their role allows for other attachments.
+	 *
+	 * @param string[] $caps    Primitive capabilities required.
+	 * @param string   $cap     Capability being checked.
+	 * @param int      $user_id User ID.
+	 * @param array    $args    Context; the first item is the post ID.
+	 *
+	 * @return string[]
+	 */
+	public static function restrict_caps( $caps, $cap, $user_id, $args ) {
+		static $checking = false;
+
+		if ( $checking || empty( $args[0] ) || ! in_array( $cap, [ 'read_post', 'edit_post', 'delete_post' ], true ) ) {
+			return $caps;
+		}
+
+		$post = get_post( (int) $args[0] );
+		if ( ! $post || 'attachment' !== $post->post_type || ! self::is_private_upload( $post->ID ) ) {
+			return $caps;
+		}
+
+		$checking = true;
+		$allowed  = user_can( $user_id, 'edit_user', (int) $post->post_author );
+		$checking = false;
+
+		return $allowed ? $caps : [ 'do_not_allow' ];
+	}
+
+	/**
+	 * Replace the real file address and path in REST responses with the handler URL.
+	 *
+	 * @param \WP_REST_Response $response Response.
+	 * @param \WP_Post          $post     Attachment.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	public static function filter_rest_response( $response, $post ) {
+		if ( ! self::is_private_upload( $post->ID ) ) {
+			return $response;
+		}
+
+		$data = $response->get_data();
+		$url  = self::file_url( $post->ID );
+
+		if ( isset( $data['guid'] ) ) {
+			$data['guid'] = is_array( $data['guid'] ) ? array_map( function () use ( $url ) {
+				return $url;
+			}, $data['guid'] ) : $url;
+		}
+		foreach ( [ 'source_url', 'link' ] as $key ) {
+			if ( isset( $data[ $key ] ) ) {
+				$data[ $key ] = $url;
+			}
+		}
+		if ( isset( $data['media_details'] ) && is_array( $data['media_details'] ) ) {
+			unset( $data['media_details']['file'], $data['media_details']['original_image'] );
+			foreach ( (array) ( $data['media_details']['sizes'] ?? [] ) as $size => $details ) {
+				$data['media_details']['sizes'][ $size ]['file']       = '';
+				$data['media_details']['sizes'][ $size ]['source_url'] = 'full' === $size ? $url : self::file_url( $post->ID, $size );
+			}
+		}
+		if ( isset( $data['filename'] ) ) {
+			$data['filename'] = sanitize_file_name( __( 'Registration upload', 'essential-addons-for-elementor-lite' ) );
+		}
+		unset( $data['missing_image_sizes'] );
+
+		$response->set_data( $data );
+
+		return $response;
+	}
+
+	/**
+	 * Replace the real file name and address in media library data.
+	 *
+	 * @param array    $response Attachment data for JS.
+	 * @param \WP_Post $post     Attachment.
+	 *
+	 * @return array
+	 */
+	public static function filter_attachment_for_js( $response, $post ) {
+		if ( ! self::is_private_upload( $post->ID ) ) {
+			return $response;
+		}
+
+		$url                  = self::file_url( $post->ID );
+		$response['url']      = $url;
+		$response['link']     = $url;
+		$response['filename'] = sanitize_file_name( __( 'Registration upload', 'essential-addons-for-elementor-lite' ) );
+		unset( $response['originalImageURL'], $response['originalImageName'] );
+
+		return $response;
+	}
+
+	/**
+	 * Store the handler URL as the attachment's guid, which otherwise holds the real address.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 */
+	public static function hide_guid( $attachment_id ) {
+		global $wpdb;
+
+		$wpdb->update( $wpdb->posts, [ 'guid' => self::file_url( $attachment_id ) ], [ 'ID' => $attachment_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		clean_post_cache( $attachment_id );
 	}
 
 	/**
@@ -381,7 +531,7 @@ class Registration_Uploads {
 						}
 					}
 
-					$meta['file'] = self::DIR . '/' . basename( $new_file );
+					$meta['file'] = self::dir_name() . '/' . basename( $new_file );
 					wp_update_attachment_metadata( $attachment_id, $meta );
 				}
 
@@ -396,5 +546,6 @@ class Registration_Uploads {
 			]
 		);
 		update_post_meta( $attachment_id, self::FLAG, 1 );
+		self::hide_guid( $attachment_id );
 	}
 }
