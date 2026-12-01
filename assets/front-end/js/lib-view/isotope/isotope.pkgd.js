@@ -8,6 +8,14 @@
  * Copyright 2010-2018 Metafizzy
  */
 
+/*!
+ * ESSENTIAL ADDONS PATCHED COPY of Isotope v3.0.6.
+ * This file and isotope.pkgd.min.js contain local security patches made by
+ * Essential Addons. Do NOT overwrite either file with an upstream build.
+ * Before any upstream update, review the git history of both files and
+ * re-apply every local patch to both. Lite and Pro both load this copy.
+ */
+
 /**
  * Bridget makes jQuery widgets
  * v2.0.1
@@ -2204,10 +2212,6 @@ Outlayer.create = function( namespace, options ) {
 
   // sub-class Item
   Layout.Item = subclass( Item );
-
-  // -------------------------- declarative -------------------------- //
-
-  utils.htmlInit( Layout, namespace );
 
   // -------------------------- jQuery bridge -------------------------- //
 
