@@ -1,6 +1,11 @@
 /*!
  * Isotope PACKAGED v3.0.6
  *
+ * PATCHED by Essential Addons: declarative [data-isotope] / .js-isotope initialisation
+ * is disabled, isJQueryFiltering defaults to false, function filters receive the
+ * element as `this`, and invalid selector filters fall back to jQuery's matcher.
+ * Search for "[Essential Addons patch]". Re-apply these changes if you update this file.
+ *
  * Licensed GPLv3 for open source use
  * or Isotope Commercial License for commercial use
  *
@@ -723,45 +728,12 @@ utils.toDashed = function( str ) {
 
 var console = window.console;
 /**
- * allow user to initialize classes via [data-namespace] or .js-namespace class
- * htmlInit( Widget, 'widgetName' )
- * options are parsed from data-namespace-options
+ * [Essential Addons patch] Declarative initialisation is disabled.
+ * Upstream scans the whole document for [data-<namespace>] and .js-<namespace>
+ * elements and builds instances from their attribute options. Essential Addons
+ * always creates its instances from its own scripts, so this is a no-op.
  */
-utils.htmlInit = function( WidgetClass, namespace ) {
-  utils.docReady( function() {
-    var dashedNamespace = utils.toDashed( namespace );
-    var dataAttr = 'data-' + dashedNamespace;
-    var dataAttrElems = document.querySelectorAll( '[' + dataAttr + ']' );
-    var jsDashElems = document.querySelectorAll( '.js-' + dashedNamespace );
-    var elems = utils.makeArray( dataAttrElems )
-      .concat( utils.makeArray( jsDashElems ) );
-    var dataOptionsAttr = dataAttr + '-options';
-    var jQuery = window.jQuery;
-
-    elems.forEach( function( elem ) {
-      var attr = elem.getAttribute( dataAttr ) ||
-        elem.getAttribute( dataOptionsAttr );
-      var options;
-      try {
-        options = attr && JSON.parse( attr );
-      } catch ( error ) {
-        // log error, do not initialize
-        if ( console ) {
-          console.error( 'Error parsing ' + dataAttr + ' on ' + elem.className +
-          ': ' + error );
-        }
-        return;
-      }
-      // initialize
-      var instance = new WidgetClass( elem, options );
-      // make available via $().data('namespace')
-      if ( jQuery ) {
-        jQuery.data( elem, namespace, instance );
-      }
-    });
-
-  });
-};
+utils.htmlInit = function() {};
 
 // -----  ----- //
 
@@ -3021,7 +2993,7 @@ var trim = String.prototype.trim ?
   // create an Outlayer layout class
   var Isotope = Outlayer.create( 'isotope', {
     layoutMode: 'masonry',
-    isJQueryFiltering: true,
+    isJQueryFiltering: false, // [Essential Addons patch] upstream default is true
     sortAscending: true
   });
 
@@ -3221,13 +3193,24 @@ var trim = String.prototype.trim ?
     }
     if ( typeof filter == 'function' ) {
       // use filter as function
+      // [Essential Addons patch] also pass the element as `this`, as jQuery filtering does.
       return function( item ) {
-        return filter( item.element );
+        return filter.call( item.element, item.element );
       };
     }
     // default, use filter as selector string
+    // [Essential Addons patch] if the browser rejects the selector (e.g. a class that starts
+    // with a digit), retry with jQuery's selector matcher, which never builds HTML.
     return function( item ) {
-      return matchesSelector( item.element, filter );
+      try {
+        return matchesSelector( item.element, filter );
+      } catch ( error ) {
+        try {
+          return !!( jQuery && jQuery.find && jQuery.find.matchesSelector( item.element, filter ) );
+        } catch ( fallbackError ) {
+          return false;
+        }
+      }
     };
   };
 

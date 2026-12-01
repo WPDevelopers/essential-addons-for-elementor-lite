@@ -70,7 +70,8 @@ jQuery(window).on("elementor/frontend/init", function () {
 
       PositionStickyPlayer(eaelsvPosition, eaelsvHeight, eaelsvWidth);
 
-      var playerAbc = new Plyr( "#eaelsv-player-" + $scope.data("id") );
+      var playerMedia = document.getElementById( "eaelsv-player-" + $scope.data("id") );
+      var playerAbc = new Plyr( playerMedia, eaelsvPlyrOptions( playerMedia ) );
 
       players.push( playerAbc );
 
@@ -256,6 +257,61 @@ function PlayerPlay(a, b) {
 }
 
 function RunStickyPlayer(elem) {
-  var ovrplyer = new Plyr("#" + elem);
+  var media = document.getElementById(elem);
+  var ovrplyer = new Plyr(media, eaelsvPlyrOptions(media));
   ovrplyer.start();
+}
+
+/**
+ * Plyr options for a Sticky Video player.
+ *
+ * Plyr lets a data-plyr-config attribute override the options passed in code, so this
+ * reads only the settings the widget writes there (storage, autoplay, muted, volume,
+ * loop), removes the attribute, and always passes the control list explicitly.
+ */
+function eaelsvPlyrOptions(media) {
+  var config = {};
+
+  if (media && media.hasAttribute("data-plyr-config")) {
+    try {
+      config = JSON.parse(media.getAttribute("data-plyr-config")) || {};
+    } catch (error) {
+      config = {};
+    }
+    media.removeAttribute("data-plyr-config");
+  }
+
+  var options = {
+    controls: [
+      "play-large",
+      "play",
+      "progress",
+      "current-time",
+      "mute",
+      "volume",
+      "captions",
+      "settings",
+      "pip",
+      "airplay",
+      "fullscreen",
+    ],
+  };
+
+  if (config.storage && typeof config.storage === "object") {
+    options.storage = { enabled: !!config.storage.enabled, key: "plyr" };
+  }
+  if (config.autoplay !== undefined) {
+    options.autoplay = !!config.autoplay;
+  }
+  if (config.muted !== undefined) {
+    options.muted = !!config.muted;
+  }
+  if (typeof config.volume === "number") {
+    options.volume = config.volume;
+  }
+  if (config.loop && typeof config.loop === "object") {
+    options.loop = { active: !!config.loop.active };
+  }
+
+  return options;
 }
