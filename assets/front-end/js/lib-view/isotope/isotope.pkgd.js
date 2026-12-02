@@ -8,6 +8,20 @@
  * Copyright 2010-2018 Metafizzy
  */
 
+/*!
+ * ESSENTIAL ADDONS PATCHED COPY of Isotope v3.0.6.
+ * This file and isotope.pkgd.min.js contain local security patches made by
+ * Essential Addons. Do NOT overwrite either file with an upstream build.
+ * Before any upstream update, review the git history of both files and
+ * re-apply every local patch to both. Lite and Pro both load this copy.
+ *
+ * Local patches (marked "[Essential Addons patch]" where they apply):
+ * - Declarative [data-isotope] / .js-isotope initialisation removed.
+ * - isJQueryFiltering defaults to false.
+ * - Function filters receive the element as `this`.
+ * - Selector filters the browser rejects fall back to jQuery's selector matcher.
+ */
+
 /**
  * Bridget makes jQuery widgets
  * v2.0.1
@@ -2205,10 +2219,6 @@ Outlayer.create = function( namespace, options ) {
   // sub-class Item
   Layout.Item = subclass( Item );
 
-  // -------------------------- declarative -------------------------- //
-
-  utils.htmlInit( Layout, namespace );
-
   // -------------------------- jQuery bridge -------------------------- //
 
   // make into jQuery plugin
@@ -3021,7 +3031,7 @@ var trim = String.prototype.trim ?
   // create an Outlayer layout class
   var Isotope = Outlayer.create( 'isotope', {
     layoutMode: 'masonry',
-    isJQueryFiltering: true,
+    isJQueryFiltering: false, // [Essential Addons patch] upstream default is true
     sortAscending: true
   });
 
@@ -3221,13 +3231,24 @@ var trim = String.prototype.trim ?
     }
     if ( typeof filter == 'function' ) {
       // use filter as function
+      // [Essential Addons patch] pass the element as `this` too, as jQuery filtering does.
       return function( item ) {
-        return filter( item.element );
+        return filter.call( item.element, item.element );
       };
     }
     // default, use filter as selector string
+    // [Essential Addons patch] if the browser rejects the selector (e.g. a class that starts
+    // with a digit), retry with jQuery's selector matcher, which never builds HTML.
     return function( item ) {
-      return matchesSelector( item.element, filter );
+      try {
+        return matchesSelector( item.element, filter );
+      } catch ( error ) {
+        try {
+          return !!( jQuery && jQuery.find && jQuery.find.matchesSelector( item.element, filter ) );
+        } catch ( fallbackError ) {
+          return false;
+        }
+      }
     };
   };
 
