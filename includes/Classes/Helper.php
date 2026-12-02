@@ -143,6 +143,20 @@ class Helper
 		return $str;
 	}
 
+	/**
+	 * Reduce an Elementor element ID to the characters a CSS class or selector needs.
+	 *
+	 * Element IDs are stored as-is and can hold any characters. Use this whenever an ID
+	 * becomes part of a class name or a selector that front-end JS hands to a library.
+	 *
+	 * @param string $id Element ID.
+	 *
+	 * @return string The ID with everything except A-Z, a-z, 0-9, "_" and "-" removed.
+	 */
+	public static function sanitize_element_id( $id ) {
+		return preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $id );
+	}
+
     public static function fix_old_query($settings)
     {
         $update_query = false;

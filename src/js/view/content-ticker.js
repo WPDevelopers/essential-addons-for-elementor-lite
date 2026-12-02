@@ -1,3 +1,10 @@
+// Slider arrows and pagination are looked up by the class selector the widget prints
+// (".swiper-button-next-<id>" and similar). Accept only a plain class selector here.
+const eaelSliderSelector = (value, fallback) => {
+	const selector = value === undefined ? fallback : value;
+	return typeof selector === "string" && /^\.[\w-]+$/.test(selector) ? selector : null;
+};
+
 eael.hooks.addAction("init", "ea", () => {
     function get_configurations($contentTicker) {
         let $items =
@@ -45,17 +52,11 @@ eael.hooks.addAction("init", "ea", () => {
                     ? $contentTicker.data("grab-cursor")
                     : false,
             $pagination =
-                $contentTicker.data("pagination") !== undefined
-                    ? $contentTicker.data("pagination")
-                    : ".swiper-pagination",
+                eaelSliderSelector($contentTicker.data("pagination"), ".swiper-pagination"),
             $arrow_next =
-                $contentTicker.data("arrow-next") !== undefined
-                    ? $contentTicker.data("arrow-next")
-                    : ".swiper-button-next",
+                eaelSliderSelector($contentTicker.data("arrow-next"), ".swiper-button-next"),
             $arrow_prev =
-                $contentTicker.data("arrow-prev") !== undefined
-                    ? $contentTicker.data("arrow-prev")
-                    : ".swiper-button-prev",
+                eaelSliderSelector($contentTicker.data("arrow-prev"), ".swiper-button-prev"),
             $pause_on_hover =
                 $contentTicker.data("pause-on-hover") !== undefined
                     ? $contentTicker.data("pause-on-hover")

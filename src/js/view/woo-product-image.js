@@ -1,8 +1,96 @@
+// The slider options are read from the widget's data attributes. Rebuild them from the
+// options the widget prints, each with the type it has there, so nothing else in the markup
+// is handed to Swiper. Element options must be a single class selector, which is all the
+// widget ever prints.
+const eaelPiOptions = (() => {
+	const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+	const flag = (value) => (value === "yes" || value === true ? value : false);
+	const number = (value) => {
+		const parsed = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+		return typeof parsed === "number" && Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+	};
+	const selector = (value) => (typeof value === "string" && /^\.[\w-]+$/.test(value) ? value : null);
+	const choice = (value, allowed) => (allowed.includes(value) ? value : undefined);
+	const text = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : undefined);
+	const compact = (object) => {
+		Object.keys(object).forEach((key) => object[key] === undefined && delete object[key]);
+		return object;
+	};
+
+	const keyboard = (value) => (isObject(value) ? { enabled: flag(value.enabled) } : undefined);
+	const navigation = (value) =>
+		isObject(value) ? { nextEl: selector(value.nextEl), prevEl: selector(value.prevEl) } : undefined;
+	const autoplay = (value) =>
+		isObject(value)
+			? compact({ delay: number(value.delay), disableOnInteraction: value.disableOnInteraction === true })
+			: undefined;
+	const breakpoints = (value) => {
+		if (!isObject(value)) return undefined;
+		const result = {};
+		Object.keys(value).forEach((width) => {
+			if (/^\d+$/.test(width) && isObject(value[width])) {
+				result[width] = compact({
+					slidesPerView: number(value[width].slidesPerView),
+					direction: choice(value[width].direction, ["horizontal", "vertical"]),
+				});
+			}
+		});
+		return result;
+	};
+
+	return {
+		thumbs(raw) {
+			const value = isObject(raw) ? raw : {};
+			return compact({
+				thumbnail: value.thumbnail === "yes" ? "yes" : "",
+				mousewheel: flag(value.mousewheel),
+				keyboard: keyboard(value.keyboard),
+				loop: flag(value.loop),
+				slidesPerView: number(value.slidesPerView),
+				navigation: navigation(value.navigation),
+				breakpoints: breakpoints(value.breakpoints),
+				autoplay: autoplay(value.autoplay),
+			});
+		},
+		images(raw) {
+			const value = isObject(raw) ? raw : {};
+			const zoom = isObject(value.zoomEffect) ? value.zoomEffect : null;
+			return compact({
+				effect: choice(value.effect, ["slide", "cards", "fade", "cube", "flip", "coverflow", "creative"]),
+				slidesPerView: number(value.slidesPerView),
+				loop: flag(value.loop),
+				grabCursor: flag(value.grabCursor),
+				mousewheel: flag(value.mousewheel),
+				keyboard: keyboard(value.keyboard),
+				variationImage: value.variationImage === "yes" ? "yes" : "",
+				navigation: navigation(value.navigation),
+				pagination: isObject(value.pagination)
+					? {
+							el: selector(value.pagination.el),
+							dynamicBullets: value.pagination.dynamicBullets === true,
+							clickable: value.pagination.clickable === true,
+					  }
+					: undefined,
+				autoplay: autoplay(value.autoplay),
+				zoomEffect: zoom
+					? compact({
+							enabled: zoom.enabled === "yes" ? "yes" : "",
+							type: choice(zoom.type, ["lense", "magnify", "inside"]),
+							lensBorderRadius: text(zoom.lensBorderRadius),
+							lensBorder: text(zoom.lensBorder),
+							lensSize: number(zoom.lensSize),
+					  })
+					: undefined,
+			});
+		},
+	};
+})();
+
 var WooProdectImage = function ($scope, $) {
 	//Select key elements
 	const $productGallery = $(".eael-single-product-images");
 	const $sliderThumbsOptions = $(".product_image_slider__thumbs", $scope);
-	const $sliderThumbs = $sliderThumbsOptions.data("pi_thumb");
+	const $sliderThumbs = eaelPiOptions.thumbs($sliderThumbsOptions.data("pi_thumb"));
 
 	//Find initial images
 	const $productGalleryImage = $(
@@ -198,7 +286,7 @@ var WooProdectImage = function ($scope, $) {
 
 	// Image slider options
 	let $sliderImagesOptions = $(".product_image_slider__container", $scope);
-	let $sliderImagesData = $sliderImagesOptions.data("pi_image") || {};
+	let $sliderImagesData = eaelPiOptions.images($sliderImagesOptions.data("pi_image"));
 	const zoomEffect = $sliderImagesData.zoomEffect;
 	updateOnVariation = $sliderImagesData.variationImage === "yes";
 

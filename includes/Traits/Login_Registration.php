@@ -4,6 +4,7 @@ namespace Essential_Addons_Elementor\Traits;
 
 use Elementor\Plugin;
 use Essential_Addons_Elementor\Classes\Helper;
+use Essential_Addons_Elementor\Classes\Registration_Uploads;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -1129,7 +1130,7 @@ trait Login_Registration {
 			$this->eael_mark_pending_approval( $user_id );
 		}
 
-		if( count( $eael_custom_profile_fields_image ) ){
+		if( count( $eael_custom_profile_fields_image ) && ! is_wp_error( $user_id ) ){
 			require_once( ABSPATH . 'wp-admin/includes/image.php' );
 			require_once( ABSPATH . 'wp-admin/includes/file.php' );
 			require_once( ABSPATH . 'wp-admin/includes/media.php' );
@@ -1139,14 +1140,10 @@ trait Login_Registration {
 
 				// Only this form's image fields, and only files that passed the checks above.
 				if ( ! empty( $profile_images_to_save[ $eael_custom_profile_field_image_key ] ) ) {
-					$attachment_id = media_handle_upload(
+					$attachment_id = Registration_Uploads::handle_upload(
 						$eael_custom_profile_field_image_key,
-						0,
-						[ 'post_author' => $user_id ],
-						[
-							'test_form' => false,
-							'mimes'     => $this->eael_lr_profile_image_mimes(),
-						]
+						$user_id,
+						$this->eael_lr_profile_image_mimes()
 					);
 					if ( ! is_wp_error( $attachment_id ) ) {
 						$eael_custom_profile_field_values[ $eael_custom_profile_field_image_key ] = sanitize_text_field( $attachment_id );

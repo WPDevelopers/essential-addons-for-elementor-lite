@@ -1,3 +1,10 @@
+// Slider arrows and pagination are looked up by the class selector the widget prints
+// (".swiper-button-next-<id>" and similar). Accept only a plain class selector here.
+const eaelSliderSelector = (value, fallback) => {
+	const selector = value === undefined ? fallback : value;
+	return typeof selector === "string" && /^\.[\w-]+$/.test(selector) ? selector : null;
+};
+
 var BusinessReviewsHandler = function ($scope, $) {
     let $businessReviewsWrapper = $(".eael-business-reviews-wrapper", $scope);
 	let source = $businessReviewsWrapper.attr('data-source'),
@@ -37,12 +44,12 @@ var BusinessReviewsHandler = function ($scope, $) {
 				speed: parseInt(speed),
 				grabCursor: parseInt(grabCursor),
 				pagination: {
-					el: DOMPurify.sanitize(pagination),
+					el: eaelSliderSelector(pagination, null),
 					clickable: true,
 				},
 				navigation: {
-					nextEl: DOMPurify.sanitize(arrowNext),
-					prevEl: DOMPurify.sanitize(arrowPrev),
+					nextEl: eaelSliderSelector(arrowNext, null),
+					prevEl: eaelSliderSelector(arrowPrev, null),
 				},
 				autoplay: {
 					delay: parseInt(autoplay) ? parseInt(autoplayDelay) : 999999,

@@ -789,7 +789,7 @@ class Breadcrumbs extends Widget_Base {
 					$output .= $before . $post_type->labels->singular_name . $after;
 				}
 			} elseif ( is_search() ) {
-				$output .= $before . trim( esc_html( $search_label ) . ' ' . $quote . get_search_query() . $quote ) . $after;
+				$output .= $before . trim( esc_html( $search_label ) . ' ' . $quote . esc_html( get_search_query( false ) ) . $quote ) . $after;
 			} elseif ( is_day() ) {
 				$output .= '<a href="' . get_year_link( get_the_time( 'Y' ) ) . '">' . get_the_time( 'Y' ) . '</a> ' . $delimiter . ' ';
 				$output .= '<a href="' . get_month_link( get_the_time( 'Y' ), get_the_time( 'm' ) ) . '">' . get_the_time( 'F' ) . '</a> ' . $delimiter . ' ';
@@ -827,11 +827,18 @@ class Breadcrumbs extends Widget_Base {
 		?>
 		<div class="eael-breadcrumbs">
 			<?php
+			ob_start();
 			if ( $product || $is_wc_page ) {
 				$this->eael_wc_breadcrumb();
 			} else {
 				$this->eael_breadcrumbs();
 			}
+			// Titles, terms and the search phrase can hold square brackets. Encode them so the
+			// breadcrumb never reads as a shortcode when the page content is filtered later.
+			// Hex entities on purpose: do_shortcode() turns &#91; and &#93; back into brackets
+			// (unescape_invalid_shortcodes), and Elementor runs it more than once on templates.
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where it is built.
+			echo str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], ob_get_clean() );
 			?>
 		</div>
 		<?php

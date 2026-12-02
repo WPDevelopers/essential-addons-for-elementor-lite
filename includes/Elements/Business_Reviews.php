@@ -3145,10 +3145,10 @@ class Business_Reviews extends Widget_Base {
 		] );
 
 		$this->add_render_attribute( 'eael-google-reviews-content', [
-			'class'               => [ 'eael-google-reviews-content', 'swiper', 'swiper-8', 'swiper-container-' . esc_attr( $this->get_id() ) ],
-			'data-pagination'     => '.swiper-pagination-' . esc_attr( $this->get_id() ),
-			'data-arrow-next'     => '.swiper-button-next-' . esc_attr( $this->get_id() ),
-			'data-arrow-prev'     => '.swiper-button-prev-' . esc_attr( $this->get_id() ),
+			'class'               => [ 'eael-google-reviews-content', 'swiper', 'swiper-8', 'swiper-container-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ) ],
+			'data-pagination'     => '.swiper-pagination-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ),
+			'data-arrow-next'     => '.swiper-button-next-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ),
+			'data-arrow-prev'     => '.swiper-button-prev-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ),
 			'data-effect'         => esc_attr( $business_reviews['effect'] ),
 			'data-items'          => esc_attr( $business_reviews['columns'] ),
 			'data-items_tablet'   => esc_attr( $business_reviews['columns_tablet'] ),
@@ -3618,7 +3618,7 @@ class Business_Reviews extends Widget_Base {
 	protected function render_dots() {
 		?>
         <!-- Add Pagination -->
-        <div class="swiper-pagination swiper-pagination-<?php echo esc_attr( $this->get_id() ); ?>"></div>
+        <div class="swiper-pagination swiper-pagination-<?php echo esc_attr( Helper::sanitize_element_id( $this->get_id() ) ); ?>"></div>
 		<?php
 	}
 
@@ -3634,10 +3634,10 @@ class Business_Reviews extends Widget_Base {
 		}
 		?>
         <!-- Add Arrows -->
-        <div class="swiper-button-next swiper-button-next-<?php echo esc_attr( $this->get_id() ); ?>">
+        <div class="swiper-button-next swiper-button-next-<?php echo esc_attr( Helper::sanitize_element_id( $this->get_id() ) ); ?>">
             <i class="<?php echo esc_attr( $pa_next_arrow ); ?>"></i>
         </div>
-        <div class="swiper-button-prev swiper-button-prev-<?php echo esc_attr( $this->get_id() ); ?>">
+        <div class="swiper-button-prev swiper-button-prev-<?php echo esc_attr( Helper::sanitize_element_id( $this->get_id() ) ); ?>">
             <i class="<?php echo esc_attr( $pa_prev_arrow ); ?>"></i>
         </div>
 		<?php

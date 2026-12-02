@@ -730,10 +730,10 @@ class Content_Ticker extends Widget_Base
         $this->add_render_attribute('content-ticker', 'class', 'swiper' );
         $this->add_render_attribute('content-ticker', 'class', 'swiper-8' );
         $this->add_render_attribute('content-ticker', 'class', 'eael-content-ticker');
-        $this->add_render_attribute('content-ticker', 'class', 'swiper-container-' . esc_attr($this->get_id()));
-        $this->add_render_attribute('content-ticker', 'data-pagination', '.swiper-pagination-' . esc_attr($this->get_id()));
-        $this->add_render_attribute('content-ticker', 'data-arrow-next', '.swiper-button-next-' . esc_attr($this->get_id()));
-        $this->add_render_attribute('content-ticker', 'data-arrow-prev', '.swiper-button-prev-' . esc_attr($this->get_id()));
+        $this->add_render_attribute('content-ticker', 'class', 'swiper-container-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ));
+        $this->add_render_attribute('content-ticker', 'data-pagination', '.swiper-pagination-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ));
+        $this->add_render_attribute('content-ticker', 'data-arrow-next', '.swiper-button-next-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ));
+        $this->add_render_attribute('content-ticker', 'data-arrow-prev', '.swiper-button-prev-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ));
 
         if ($settings['direction'] == 'right') {
             $this->add_render_attribute('content-ticker', 'dir', 'rtl');
@@ -834,7 +834,7 @@ class Content_Ticker extends Widget_Base
 
             $html = '<div class="content-ticker-pagination">';
 
-            $html .= '<div class="swiper-button-next swiper-button-next-' . esc_attr( $this->get_id() ) . '">';
+            $html .= '<div class="swiper-button-next swiper-button-next-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ) . '">';
             if (isset($arrow['url'])) {
                 $html .= '<img src="' . esc_url($arrow['url']) . '" alt="' . esc_attr(Helper::get_image_alt( $arrow )) . '" />';
             } else {
@@ -842,7 +842,7 @@ class Content_Ticker extends Widget_Base
             }
             $html .= '</div>';
 
-            $html .= '<div class="swiper-button-prev swiper-button-prev-' . esc_attr( $this->get_id() ) . '">';
+            $html .= '<div class="swiper-button-prev swiper-button-prev-' . esc_attr( Helper::sanitize_element_id( $this->get_id() ) ) . '">';
             if (isset($settings['prev_arrow']['value']['url'])) {
                 $html .= '<img src="' . esc_url($settings['prev_arrow']['value']['url']) . '" alt="' . esc_attr(Helper::get_image_alt( $settings['prev_arrow']['value'] )) . '" />';
             } else {
