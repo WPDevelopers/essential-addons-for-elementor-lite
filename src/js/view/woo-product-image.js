@@ -1,8 +1,43 @@
+// Slider arrows, pagination and scrollbar are looked up by the class selector the
+// widget prints (".swiper-button-next" and similar). Accept only a plain class
+// selector here, and strip anything else out of an object before it reaches Swiper —
+// data-pi_thumb/data-pi_image are read from the DOM, so a forged widget element could
+// otherwise smuggle an HTML string into navigation.nextEl/prevEl, pagination.el or
+// scrollbar.el (Swiper resolves such a string by creating a DOM node from it).
+const eaelSliderSelector = (value, fallback) => {
+	const selector = value === undefined ? fallback : value;
+	return typeof selector === "string" && /^\.[\w-]+$/.test(selector) ? selector : null;
+};
+
+function eaelSanitizeSwiperConfig(config) {
+	if (!config || typeof config !== "object") {
+		return config;
+	}
+
+	const safe = { ...config };
+
+	if (safe.navigation) {
+		safe.navigation = {
+			...safe.navigation,
+			nextEl: eaelSliderSelector(safe.navigation.nextEl),
+			prevEl: eaelSliderSelector(safe.navigation.prevEl),
+		};
+	}
+	if (safe.pagination) {
+		safe.pagination = { ...safe.pagination, el: eaelSliderSelector(safe.pagination.el) };
+	}
+	if (safe.scrollbar) {
+		safe.scrollbar = { ...safe.scrollbar, el: eaelSliderSelector(safe.scrollbar.el) };
+	}
+
+	return safe;
+}
+
 var WooProdectImage = function ($scope, $) {
 	//Select key elements
 	const $productGallery = $(".eael-single-product-images");
 	const $sliderThumbsOptions = $(".product_image_slider__thumbs", $scope);
-	const $sliderThumbs = $sliderThumbsOptions.data("pi_thumb");
+	const $sliderThumbs = eaelSanitizeSwiperConfig($sliderThumbsOptions.data("pi_thumb"));
 
 	//Find initial images
 	const $productGalleryImage = $(
@@ -198,7 +233,7 @@ var WooProdectImage = function ($scope, $) {
 
 	// Image slider options
 	let $sliderImagesOptions = $(".product_image_slider__container", $scope);
-	let $sliderImagesData = $sliderImagesOptions.data("pi_image") || {};
+	let $sliderImagesData = eaelSanitizeSwiperConfig($sliderImagesOptions.data("pi_image") || {});
 	const zoomEffect = $sliderImagesData.zoomEffect;
 	updateOnVariation = $sliderImagesData.variationImage === "yes";
 
