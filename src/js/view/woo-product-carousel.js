@@ -1,3 +1,10 @@
+// Slider arrows and pagination are looked up by the class selector the widget prints
+// (".swiper-button-next-<id>" and similar). Accept only a plain class selector here.
+const eaelSliderSelector = (value, fallback) => {
+	const selector = value === undefined ? fallback : value;
+	return typeof selector === "string" && /^\.[\w-]+$/.test(selector) ? selector : null;
+};
+
 eael.hooks.addAction("init", "ea", () => {
 	const initMarquee = function ($scope, $) {
 		var $wooProductCarousel = $scope.find(".eael-woo-product-carousel").eq(0);
@@ -50,17 +57,11 @@ eael.hooks.addAction("init", "ea", () => {
 			$autoplay =
 				$wooProductCarousel.data("autoplay") !== undefined ? $wooProductCarousel.data("autoplay") : 999999,
 			$pagination =
-				$wooProductCarousel.data("pagination") !== undefined
-					? $wooProductCarousel.data("pagination")
-					: ".swiper-pagination",
+				eaelSliderSelector($wooProductCarousel.data("pagination"), ".swiper-pagination"),
 			$arrow_next =
-				$wooProductCarousel.data("arrow-next") !== undefined
-					? $wooProductCarousel.data("arrow-next")
-					: ".swiper-button-next",
+				eaelSliderSelector($wooProductCarousel.data("arrow-next"), ".swiper-button-next"),
 			$arrow_prev =
-				$wooProductCarousel.data("arrow-prev") !== undefined
-					? $wooProductCarousel.data("arrow-prev")
-					: ".swiper-button-prev",
+				eaelSliderSelector($wooProductCarousel.data("arrow-prev"), ".swiper-button-prev"),
 			$items = $wooProductCarousel.data("items") !== undefined ? $wooProductCarousel.data("items") : 3,
 			$items_tablet =
 				$wooProductCarousel.data("items-tablet") !== undefined ? $wooProductCarousel.data("items-tablet") : 3,

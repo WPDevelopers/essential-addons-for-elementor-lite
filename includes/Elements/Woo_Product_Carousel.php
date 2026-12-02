@@ -3523,11 +3523,11 @@ class Woo_Product_Carousel extends Widget_Base {
                 'class' => [
                     'swiper',
 	                'swiper-8',
-                    'swiper-container-' . esc_attr( $this->get_id() ),
+                    'swiper-container-' . esc_attr( HelperClass::sanitize_element_id( $this->get_id() ) ),
                 ],
-                'data-pagination' => '.swiper-pagination-' . esc_attr( $this->get_id() ),
-                'data-arrow-next' => '.swiper-button-next-' . esc_attr( $this->get_id() ),
-                'data-arrow-prev' => '.swiper-button-prev-' . esc_attr( $this->get_id() ),
+                'data-pagination' => '.swiper-pagination-' . esc_attr( HelperClass::sanitize_element_id( $this->get_id() ) ),
+                'data-arrow-next' => '.swiper-button-next-' . esc_attr( HelperClass::sanitize_element_id( $this->get_id() ) ),
+                'data-arrow-prev' => '.swiper-button-prev-' . esc_attr( HelperClass::sanitize_element_id( $this->get_id() ) ),
             ] );
         }
 
@@ -3725,7 +3725,7 @@ class Woo_Product_Carousel extends Widget_Base {
 
         if ( $settings[ 'dots' ] == 'yes' ) { ?>
             <!-- Add Pagination -->
-            <div class="swiper-pagination swiper-pagination-<?php echo esc_attr( $this->get_id() .' '. $settings['dots_preset'] );
+            <div class="swiper-pagination swiper-pagination-<?php echo esc_attr( HelperClass::sanitize_element_id( $this->get_id() ) .' '. $settings['dots_preset'] );
             ?>"></div>
         <?php }
     }
@@ -3805,10 +3805,10 @@ class Woo_Product_Carousel extends Widget_Base {
             }
             ?>
             <!-- Add Arrows -->
-            <div class="swiper-button-next swiper-button-next-<?php echo esc_attr( $this->get_id() ); ?>">
+            <div class="swiper-button-next swiper-button-next-<?php echo esc_attr( HelperClass::sanitize_element_id( $this->get_id() ) ); ?>">
                 <i class="<?php echo esc_attr( $pa_next_arrow ); ?>"></i>
             </div>
-            <div class="swiper-button-prev swiper-button-prev-<?php echo esc_attr( $this->get_id() ); ?>">
+            <div class="swiper-button-prev swiper-button-prev-<?php echo esc_attr( HelperClass::sanitize_element_id( $this->get_id() ) ); ?>">
                 <i class="<?php echo esc_attr( $pa_prev_arrow ); ?>"></i>
             </div>
             <?php
