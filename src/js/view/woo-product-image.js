@@ -29,6 +29,11 @@ function eaelSanitizeSwiperConfig(config) {
 	if (safe.scrollbar) {
 		safe.scrollbar = { ...safe.scrollbar, el: eaelSliderSelector(safe.scrollbar.el) };
 	}
+	// `thumbs` is never set from DOM data — this widget's own code sets it afterwards from a
+	// real Swiper instance it just created. Swiper's thumbs module calls `new Swiper(value, ...)`
+	// on anything that isn't already a Swiper instance, so an attacker-supplied string here would
+	// be resolved as a container reference the same unsafe way navigation/pagination/scrollbar are.
+	delete safe.thumbs;
 
 	return safe;
 }
