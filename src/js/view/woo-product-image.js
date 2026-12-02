@@ -34,6 +34,13 @@ function eaelSanitizeSwiperConfig(config) {
 	// on anything that isn't already a Swiper instance, so an attacker-supplied string here would
 	// be resolved as a container reference the same unsafe way navigation/pagination/scrollbar are.
 	delete safe.thumbs;
+	// Swiper re-resolves navigation/pagination/scrollbar from the matching breakpoint override,
+	// so the same guard applies there. This widget only ever sets `slidesPerView` per breakpoint.
+	if (safe.breakpoints) {
+		safe.breakpoints = Object.fromEntries(
+			Object.entries(safe.breakpoints).map(([width, params]) => [width, eaelSanitizeSwiperConfig(params)])
+		);
+	}
 
 	return safe;
 }
