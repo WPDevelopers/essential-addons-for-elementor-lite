@@ -229,6 +229,9 @@ class Bootstrap
         // logins submitted through that widget's form/AJAX endpoint.
         add_filter( 'wp_authenticate_user', [ $this, 'eael_block_otp_pending_authentication' ], 20, 2 );
 
+        // Image profile field uploads from the Login | Register Form stay private.
+        Registration_Uploads::init();
+
         // Flag unverified OTP register users in wp-admin → Users.
         add_action('admin_footer-users.php', [$this, 'eael_lr_otp_pending_user_flag']);
         add_action( 'init', [$this, 'eael_redirect_to_reset_password'] );
