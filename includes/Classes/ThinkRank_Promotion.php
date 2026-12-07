@@ -410,9 +410,9 @@ class ThinkRank_Promotion {
 	 * Dismissible, attributed prompt for whichever of ThinkRank / xSpeed this
 	 * site does not have yet — see banner_copy() for which that is.
 	 *
-	 * Secondary action depends on context:
-	 *  - 'ea' (EA Dashboard): "Skip for 30 days" — site-wide snooze; the promo
-	 *    may return after 30 days unless never-show was used.
+	 * Two ways to dismiss it, for exactly the plugins it is offering:
+	 *  - "Skip": site-wide snooze; the promo may return after 30 days.
+	 *  - "Never show again": permanent and site-wide (ajax_never_show()).
 	 *
 	 * Never global; see banner_context() for scope.
 	 */
@@ -443,11 +443,6 @@ class ThinkRank_Promotion {
 			XSpeed_Setup::record_offered();
 		}
 
-		$later_action = 'ea' === $context ? 'eael_thinkrank_skip' : 'eael_thinkrank_never_show';
-		$later_label  = 'ea' === $context
-			? __( 'Skip', 'essential-addons-for-elementor-lite' )
-			: __( 'Never show me again', 'essential-addons-for-elementor-lite' );
-
 		$nonce = wp_create_nonce( 'essential-addons-elementor' );
 		?>
 		<div class="notice eael-tr-banner" data-slug="<?php echo esc_attr( $copy['slugs'] ); ?>" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-open="<?php echo esc_url( $copy['open'] ); ?>">
@@ -460,7 +455,8 @@ class ThinkRank_Promotion {
 			</div>
 			<div class="eael-tr-banner__actions">
 				<button type="button" class="button button-primary eael-tr-banner__install"><?php echo esc_html( $copy['cta'] ); ?></button>
-				<button type="button" class="eael-tr-banner__later" data-action="<?php echo esc_attr( $later_action ); ?>"><?php echo esc_html( $later_label ); ?></button>
+				<button type="button" class="eael-tr-banner__later" data-action="eael_thinkrank_skip"><?php esc_html_e( 'Skip', 'essential-addons-for-elementor-lite' ); ?></button>
+				<button type="button" class="eael-tr-banner__later" data-action="eael_thinkrank_never_show"><?php esc_html_e( 'Never show again', 'essential-addons-for-elementor-lite' ); ?></button>
 			</div>
 		</div>
 		<?php
@@ -602,8 +598,9 @@ class ThinkRank_Promotion {
 				else { b.append( 'plugins', el.dataset.slug ); }
 				return window.fetch( window.ajaxurl, { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8' }, body:b.toString() } ).then( function(r){ return r.json(); } );
 			}
-			var later = el.querySelector( '.eael-tr-banner__later' );
-			later.addEventListener( 'click', function () { post( later.dataset.action || 'eael_thinkrank_snooze' ); el.parentNode && el.parentNode.removeChild( el ); } );
+			el.querySelectorAll( '.eael-tr-banner__later' ).forEach( function ( later ) {
+				later.addEventListener( 'click', function () { post( later.dataset.action || 'eael_thinkrank_snooze' ); el.parentNode && el.parentNode.removeChild( el ); } );
+			} );
 			el.querySelector( '.eael-tr-banner__install' ).addEventListener( 'click', function () {
 				var btn = this; btn.setAttribute( 'disabled', 'disabled' ); btn.textContent = <?php echo wp_json_encode( $copy['installing'], $flags ); ?>;
 				var slugs = ( el.dataset.slug || '' ).split( ',' ).filter( Boolean );
