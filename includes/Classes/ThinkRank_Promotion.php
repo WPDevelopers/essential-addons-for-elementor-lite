@@ -410,9 +410,9 @@ class ThinkRank_Promotion {
 	 * Dismissible, attributed prompt for whichever of ThinkRank / xSpeed this
 	 * site does not have yet — see banner_copy() for which that is.
 	 *
-	 * Secondary action depends on context:
-	 *  - 'ea' (EA Dashboard): "Skip for 30 days" — site-wide snooze; the promo
-	 *    may return after 30 days unless never-show was used.
+	 * Two ways to dismiss it, for exactly the plugins it is offering:
+	 *  - "Skip": site-wide snooze; the promo may return after 30 days.
+	 *  - "Never show again": permanent and site-wide (ajax_never_show()).
 	 *
 	 * Never global; see banner_context() for scope.
 	 */
@@ -443,11 +443,6 @@ class ThinkRank_Promotion {
 			XSpeed_Setup::record_offered();
 		}
 
-		$later_action = 'ea' === $context ? 'eael_thinkrank_skip' : 'eael_thinkrank_never_show';
-		$later_label  = 'ea' === $context
-			? __( 'Skip', 'essential-addons-for-elementor-lite' )
-			: __( 'Never show me again', 'essential-addons-for-elementor-lite' );
-
 		$nonce = wp_create_nonce( 'essential-addons-elementor' );
 		?>
 		<div class="notice eael-tr-banner" data-slug="<?php echo esc_attr( $copy['slugs'] ); ?>" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-open="<?php echo esc_url( $copy['open'] ); ?>">
@@ -460,7 +455,8 @@ class ThinkRank_Promotion {
 			</div>
 			<div class="eael-tr-banner__actions">
 				<button type="button" class="button button-primary eael-tr-banner__install"><?php echo esc_html( $copy['cta'] ); ?></button>
-				<button type="button" class="eael-tr-banner__later" data-action="<?php echo esc_attr( $later_action ); ?>"><?php echo esc_html( $later_label ); ?></button>
+				<button type="button" class="eael-tr-banner__later" data-action="eael_thinkrank_skip"><?php esc_html_e( 'Skip', 'essential-addons-for-elementor-lite' ); ?></button>
+				<button type="button" class="eael-tr-banner__later" data-action="eael_thinkrank_never_show"><?php esc_html_e( 'Never show again', 'essential-addons-for-elementor-lite' ); ?></button>
 			</div>
 		</div>
 		<?php
@@ -515,11 +511,11 @@ class ThinkRank_Promotion {
 				'icon_w'     => 40,
 				'icon_h'     => 40,
 				'open'       => admin_url( 'admin.php?page=' . self::ADMIN_PAGE ),
-				'title'      => __( 'Get found on Google & AI answers - and load fast', 'essential-addons-for-elementor-lite' ),
-				'desc'       => __( 'Let AI handle titles, meta, schema & sitemaps, while smart caching and asset optimization keep every page quick. Free with ThinkRank & xSpeed.', 'essential-addons-for-elementor-lite' ),
-				'cta'        => __( 'Enable SEO & Speed', 'essential-addons-for-elementor-lite' ),
-				'installing' => __( 'Enabling SEO & Speed…', 'essential-addons-for-elementor-lite' ),
-				'done'       => __( 'Enabled! Opening SEO Tool…', 'essential-addons-for-elementor-lite' ),
+				'title'      => __( 'Install ThinkRank & xSpeed: get found on Google & AI answers, and load fast', 'essential-addons-for-elementor-lite' ),
+				'desc'       => __( 'Two free plugins from WPDeveloper, the makers of Essential Addons. ThinkRank uses AI for titles, meta, schema & sitemaps; xSpeed adds caching and asset optimization.', 'essential-addons-for-elementor-lite' ),
+				'cta'        => __( 'Install ThinkRank & xSpeed', 'essential-addons-for-elementor-lite' ),
+				'installing' => __( 'Installing ThinkRank & xSpeed…', 'essential-addons-for-elementor-lite' ),
+				'done'       => __( 'Installed! Opening ThinkRank…', 'essential-addons-for-elementor-lite' ),
 			];
 		}
 
@@ -530,11 +526,11 @@ class ThinkRank_Promotion {
 				'icon_w'     => 40,
 				'icon_h'     => 40,
 				'open'       => admin_url( 'admin.php?page=' . self::ADMIN_PAGE ),
-				'title'      => __( 'Get found on Google & AI answers - configure your SEO', 'essential-addons-for-elementor-lite' ),
-				'desc'       => __( 'Let AI handle titles, meta, schema, LLM answers & sitemaps so every page ranks. Free with ThinkRank.', 'essential-addons-for-elementor-lite' ),
-				'cta'        => __( 'Enable SEO Tool', 'essential-addons-for-elementor-lite' ),
-				'installing' => __( 'Enabling SEO Tool…', 'essential-addons-for-elementor-lite' ),
-				'done'       => __( 'Enabled! Opening SEO Tool…', 'essential-addons-for-elementor-lite' ),
+				'title'      => __( 'Install ThinkRank: get found on Google & AI answers', 'essential-addons-for-elementor-lite' ),
+				'desc'       => __( 'A free SEO plugin from WPDeveloper, the makers of Essential Addons. AI handles titles, meta, schema, LLM answers & sitemaps so every page ranks.', 'essential-addons-for-elementor-lite' ),
+				'cta'        => __( 'Install ThinkRank', 'essential-addons-for-elementor-lite' ),
+				'installing' => __( 'Installing ThinkRank…', 'essential-addons-for-elementor-lite' ),
+				'done'       => __( 'Installed! Opening ThinkRank…', 'essential-addons-for-elementor-lite' ),
 			];
 		}
 
@@ -547,11 +543,11 @@ class ThinkRank_Promotion {
 				'icon_w'     => 40,
 				'icon_h'     => 40,
 				'open'       => admin_url( 'admin.php?page=' . self::XSPEED_ADMIN_PAGE ),
-				'title'      => __( 'Speed up every page you build', 'essential-addons-for-elementor-lite' ),
-				'desc'       => __( 'Smart caching, asset optimization & CDN keep your pages fast and lift Core Web Vitals - without touching your design. Free with xSpeed.', 'essential-addons-for-elementor-lite' ),
-				'cta'        => __( 'Enable xSpeed', 'essential-addons-for-elementor-lite' ),
-				'installing' => __( 'Enabling xSpeed…', 'essential-addons-for-elementor-lite' ),
-				'done'       => __( 'Enabled! Opening xSpeed…', 'essential-addons-for-elementor-lite' ),
+				'title'      => __( 'Install xSpeed: speed up every page you build', 'essential-addons-for-elementor-lite' ),
+				'desc'       => __( 'A free performance plugin from WPDeveloper, the makers of Essential Addons. Smart caching, asset optimization & CDN lift Core Web Vitals without touching your design.', 'essential-addons-for-elementor-lite' ),
+				'cta'        => __( 'Install xSpeed', 'essential-addons-for-elementor-lite' ),
+				'installing' => __( 'Installing xSpeed…', 'essential-addons-for-elementor-lite' ),
+				'done'       => __( 'Installed! Opening xSpeed…', 'essential-addons-for-elementor-lite' ),
 			];
 		}
 
@@ -602,8 +598,9 @@ class ThinkRank_Promotion {
 				else { b.append( 'plugins', el.dataset.slug ); }
 				return window.fetch( window.ajaxurl, { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8' }, body:b.toString() } ).then( function(r){ return r.json(); } );
 			}
-			var later = el.querySelector( '.eael-tr-banner__later' );
-			later.addEventListener( 'click', function () { post( later.dataset.action || 'eael_thinkrank_snooze' ); el.parentNode && el.parentNode.removeChild( el ); } );
+			el.querySelectorAll( '.eael-tr-banner__later' ).forEach( function ( later ) {
+				later.addEventListener( 'click', function () { post( later.dataset.action || 'eael_thinkrank_snooze' ); el.parentNode && el.parentNode.removeChild( el ); } );
+			} );
 			el.querySelector( '.eael-tr-banner__install' ).addEventListener( 'click', function () {
 				var btn = this; btn.setAttribute( 'disabled', 'disabled' ); btn.textContent = <?php echo wp_json_encode( $copy['installing'], $flags ); ?>;
 				var slugs = ( el.dataset.slug || '' ).split( ',' ).filter( Boolean );
@@ -615,13 +612,13 @@ class ThinkRank_Promotion {
 						if ( err ) { return err; }
 						return post( 'wpdeveloper_install_plugin', slug ).then( function ( res ) {
 							if ( res && res.success ) { return ''; }
-							return ( res && res.data ) ? res.data : <?php echo wp_json_encode( __( 'Could not enable automatically. Try Plugins → Add New.', 'essential-addons-for-elementor-lite' ), $flags ); ?>;
+							return ( res && res.data ) ? res.data : <?php echo wp_json_encode( __( 'Could not install automatically. Try Plugins → Add New.', 'essential-addons-for-elementor-lite' ), $flags ); ?>;
 						} );
 					} );
 				}, window.Promise.resolve( '' ) ).then( function ( err ) {
 					if ( ! err ) { btn.textContent = <?php echo wp_json_encode( $copy['done'], $flags ); ?>; window.setTimeout( function () { window.location.href = el.dataset.open; }, 800 ); }
 					else { btn.removeAttribute( 'disabled' ); btn.textContent = <?php echo wp_json_encode( $copy['cta'], $flags ); ?>; window.alert( err ); }
-				} ).catch( function () { btn.removeAttribute( 'disabled' ); btn.textContent = <?php echo wp_json_encode( $copy['cta'], $flags ); ?>; window.alert( <?php echo wp_json_encode( __( 'Could not enable automatically. Try Plugins → Add New.', 'essential-addons-for-elementor-lite' ), $flags ); ?> ); } );
+				} ).catch( function () { btn.removeAttribute( 'disabled' ); btn.textContent = <?php echo wp_json_encode( $copy['cta'], $flags ); ?>; window.alert( <?php echo wp_json_encode( __( 'Could not install automatically. Try Plugins → Add New.', 'essential-addons-for-elementor-lite' ), $flags ); ?> ); } );
 			} );
 		} )();
 		</script>
@@ -795,7 +792,7 @@ class ThinkRank_Promotion {
 				'trust'         => __( 'Trusted by 6M+ websites', 'essential-addons-for-elementor-lite' ),
 				'prompt_desc'   => __( 'xSpeed caches your pages, trims unused CSS & JS and serves assets from a CDN, then shows what it saved.', 'essential-addons-for-elementor-lite' ),
 				'cta'           => __( 'Fix this now', 'essential-addons-for-elementor-lite' ),
-				'installing'    => __( 'Enabling xSpeed…', 'essential-addons-for-elementor-lite' ),
+				'installing'    => __( 'Installing xSpeed…', 'essential-addons-for-elementor-lite' ),
 				'active_title'  => __( 'xSpeed is active', 'essential-addons-for-elementor-lite' ),
 				'active_desc'   => __( 'Open xSpeed to see your cache status and what each optimization saved.', 'essential-addons-for-elementor-lite' ),
 				'active_cta'    => __( 'Open xSpeed', 'essential-addons-for-elementor-lite' ),
