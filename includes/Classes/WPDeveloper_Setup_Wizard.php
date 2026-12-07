@@ -260,8 +260,8 @@ class WPDeveloper_Setup_Wizard {
 	/**
 	 * Dedicated "Boost SEO & Speed" step data — ThinkRank (AI SEO) and xSpeed
 	 * (caching / performance). Rendered as its own wizard tab before the
-	 * Templately / Essential Blocks Plugins step. No Essential Addons branding —
-	 * pure "configure SEO & performance" framing.
+	 * Templately / Essential Blocks Plugins step. Every title and button names
+	 * the plugin(s) it installs, so nobody installs one without knowing it.
 	 *
 	 * The two halves are decided INDEPENDENTLY, and each one only drops out
 	 * when the site already has that plugin on disk:
@@ -368,10 +368,10 @@ class WPDeveloper_Setup_Wizard {
 			];
 
 			$logo      = $tr_icon;
-			$title     = __( 'Better SEO | Faster Performance', 'essential-addons-for-elementor-lite' );
-			$subtitle  = __( 'Get found on Google and in AI answers, while keeping your site fast and optimized, automatically.', 'essential-addons-for-elementor-lite' );
+			$title     = __( 'Install ThinkRank & xSpeed: Better SEO, Faster Performance', 'essential-addons-for-elementor-lite' );
+			$subtitle  = __( 'Two free plugins from WPDeveloper, the makers of Essential Addons. ThinkRank gets you found on Google and in AI answers; xSpeed keeps your site fast.', 'essential-addons-for-elementor-lite' );
 			$menu_text = __( 'Boost SEO & Speed', 'essential-addons-for-elementor-lite' );
-			$cta       = __( 'Boost SEO & Performance', 'essential-addons-for-elementor-lite' );
+			$cta       = __( 'Install ThinkRank & xSpeed', 'essential-addons-for-elementor-lite' );
 			$open_url  = admin_url( 'admin.php?page=thinkrank' );
 		} elseif ( $offer_xspeed ) {
 			// ThinkRank is already here — drop every SEO line rather than the
@@ -382,10 +382,10 @@ class WPDeveloper_Setup_Wizard {
 			];
 
 			$logo      = $xs_only_icon;
-			$title     = __( 'Speed Up Every Page You Build', 'essential-addons-for-elementor-lite' );
-			$subtitle  = __( 'Smart caching, asset optimization and CDN keep your pages fast and lift Core Web Vitals, automatically.', 'essential-addons-for-elementor-lite' );
+			$title     = __( 'Install xSpeed: Speed Up Every Page You Build', 'essential-addons-for-elementor-lite' );
+			$subtitle  = __( 'A free performance plugin from WPDeveloper, the makers of Essential Addons. Smart caching, asset optimization and CDN lift Core Web Vitals.', 'essential-addons-for-elementor-lite' );
 			$menu_text = __( 'Boost Speed', 'essential-addons-for-elementor-lite' );
-			$cta       = __( 'Boost Performance', 'essential-addons-for-elementor-lite' );
+			$cta       = __( 'Install xSpeed', 'essential-addons-for-elementor-lite' );
 			$open_url  = admin_url( 'admin.php?page=' . \Essential_Addons_Elementor\Classes\ThinkRank_Promotion::XSPEED_ADMIN_PAGE );
 		} else {
 			// xSpeed is already here (or this site cannot run it) — SEO only.
@@ -398,10 +398,10 @@ class WPDeveloper_Setup_Wizard {
 			];
 
 			$logo      = $tr_only_icon;
-			$title     = __( 'Better SEO for Every Page You Build', 'essential-addons-for-elementor-lite' );
-			$subtitle  = __( 'Get found on Google and in AI answers, automatically.', 'essential-addons-for-elementor-lite' );
+			$title     = __( 'Install ThinkRank: Better SEO for Every Page You Build', 'essential-addons-for-elementor-lite' );
+			$subtitle  = __( 'A free SEO plugin from WPDeveloper, the makers of Essential Addons. Get found on Google and in AI answers.', 'essential-addons-for-elementor-lite' );
 			$menu_text = __( 'Boost SEO', 'essential-addons-for-elementor-lite' );
-			$cta       = __( 'Boost SEO', 'essential-addons-for-elementor-lite' );
+			$cta       = __( 'Install ThinkRank', 'essential-addons-for-elementor-lite' );
 			$open_url  = admin_url( 'admin.php?page=thinkrank' );
 		}
 
@@ -424,8 +424,8 @@ class WPDeveloper_Setup_Wizard {
 			'title'             => $title,
 			'subtitle'          => $subtitle,
 			'install_label'     => $cta,
-			'installing_label'  => __( 'Configuring…', 'essential-addons-for-elementor-lite' ),
-			'done_label'        => __( 'Configured', 'essential-addons-for-elementor-lite' ),
+			'installing_label'  => __( 'Installing…', 'essential-addons-for-elementor-lite' ),
+			'done_label'        => __( 'Installed', 'essential-addons-for-elementor-lite' ),
 			'skip_label'        => __( 'Skip for now', 'essential-addons-for-elementor-lite' ),
 			'open_url'          => $open_url,
 			'features'          => $features,
