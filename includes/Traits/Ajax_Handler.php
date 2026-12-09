@@ -1157,42 +1157,89 @@ trait Ajax_Handler {
 	public function eael_product_add_to_cart() {
 		check_ajax_referer( 'essential-addons-elementor', 'security' );
 
-		$ajax       = wp_doing_ajax();
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-		$cart_items = isset( $_POST['cart_item_data'] ) ? $_POST['cart_item_data'] : [];
-		$variation  = [];
-		if ( ! empty( $cart_items ) ) {
-			foreach ( $cart_items as $key => $value ) {
-				if ( preg_match( "/^attribute*/", $value['name'] ) ) {
-					$variation[ $value['name'] ] = sanitize_text_field( wp_unslash( $value['value'] ) );
-				}
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			wp_send_json_error();
+		}
+
+		// The add-to-cart form is posted as jQuery's serializeArray(): a list of
+		// [ 'name' => ..., 'value' => ... ] pairs. Only the variation attribute fields are used.
+		$posted_attributes = [];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every entry is type-checked and sanitized below.
+		$cart_items = isset( $_POST['cart_item_data'] ) && is_array( $_POST['cart_item_data'] ) ? wp_unslash( $_POST['cart_item_data'] ) : [];
+		foreach ( $cart_items as $field ) {
+			if ( ! is_array( $field ) || ! isset( $field['name'], $field['value'] ) || ! is_string( $field['name'] ) || ! is_string( $field['value'] ) ) {
+				continue;
+			}
+
+			if ( 0 === strpos( $field['name'], 'attribute_' ) ) {
+				$posted_attributes[ $field['name'] ] = sanitize_text_field( $field['value'] );
 			}
 		}
 
-		if ( isset( $_POST['product_data'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-			foreach ( $_POST['product_data'] as $item ) {
-				$product_id   = isset( $item['product_id'] ) ? sanitize_text_field( wp_unslash( $item['product_id'] ) ) : 0;
-				$variation_id = isset( $item['variation_id'] ) ? sanitize_text_field( wp_unslash( $item['variation_id'] ) ) : 0;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- every entry is type-checked and cast below.
+		$product_data = isset( $_POST['product_data'] ) && is_array( $_POST['product_data'] ) ? $_POST['product_data'] : [];
+		foreach ( $product_data as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
 
-				// SECURITY: normalise the client-supplied quantity the way WooCommerce's own
-				// add-to-cart callers do (wc_stock_amount()), and refuse anything that is not a
-				// positive amount. sanitize_text_field() alone keeps a fractional value such as
-				// "0.01" intact, and WC()->cart->add_to_cart() rejects only quantities <= 0, so
-				// the line would be priced at a fraction of the product price (0.01 => 1%).
-				$quantity = isset( $item['quantity'] ) ? wc_stock_amount( wp_unslash( $item['quantity'] ) ) : 0;
-				if ( ! is_numeric( $quantity ) || $quantity <= 0 ) {
-					continue;
-				}
+			// IDs are integers. Cast them here so this handler and WooCommerce always agree on
+			// whether a variation was requested.
+			$product_id   = isset( $item['product_id'] ) && is_scalar( $item['product_id'] ) ? absint( $item['product_id'] ) : 0;
+			$variation_id = isset( $item['variation_id'] ) && is_scalar( $item['variation_id'] ) ? absint( $item['variation_id'] ) : 0;
 
-				if ( $variation_id ) {
-					WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation );
-				} else {
-					WC()->cart->add_to_cart( $product_id, $quantity );
-				}
+			// SECURITY: normalise the client-supplied quantity the way WooCommerce's own
+			// add-to-cart callers do (wc_stock_amount()), and refuse anything that is not a
+			// positive amount. sanitize_text_field() alone keeps a fractional value such as
+			// "0.01" intact, and WC()->cart->add_to_cart() rejects only quantities <= 0, so
+			// the line would be priced at a fraction of the product price (0.01 => 1%).
+			$quantity = isset( $item['quantity'] ) && is_scalar( $item['quantity'] ) ? wc_stock_amount( wp_unslash( $item['quantity'] ) ) : 0;
+			if ( ! is_numeric( $quantity ) || $quantity <= 0 ) {
+				continue;
+			}
+
+			if ( $variation_id ) {
+				// SECURITY: attribute names are stored with the order, so accept only the ones
+				// the variation's parent product defines. Never pass a posted name through as is.
+				$variation = array_intersect_key( $posted_attributes, $this->eael_get_variation_attribute_keys( $variation_id ) );
+				WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation );
+			} else {
+				WC()->cart->add_to_cart( $product_id, $quantity );
 			}
 		}
 		wp_send_json_success();
+	}
+
+	/**
+	 * Variation attribute field names a variation accepts.
+	 *
+	 * Built from the parent product's own attributes, the same way WooCommerce names the
+	 * fields of its add-to-cart form: 'attribute_' . sanitize_title( $attribute_name ).
+	 *
+	 * @param int $variation_id Variation ID.
+	 *
+	 * @return array Field names as keys, empty when the ID is not a variation.
+	 * @since 6.8.13
+	 */
+	protected function eael_get_variation_attribute_keys( $variation_id ) {
+		$keys = [];
+
+		if ( 'product_variation' !== get_post_type( $variation_id ) ) {
+			return $keys;
+		}
+
+		$parent = wc_get_product( wp_get_post_parent_id( $variation_id ) );
+		if ( ! $parent ) {
+			return $keys;
+		}
+
+		foreach ( $parent->get_attributes() as $attribute ) {
+			if ( $attribute instanceof \WC_Product_Attribute && $attribute->get_variation() ) {
+				$keys[ 'attribute_' . sanitize_title( $attribute->get_name() ) ] = true;
+			}
+		}
+
+		return $keys;
 	}
 
 	/**

@@ -1,13 +1,15 @@
 #!/bin/bash
 set -e
 
-TEMPLATE_DIR="/var/www/html/wp-content/plugins/essential-addons-for-elementor-lite/tests/e2e/templates"
+PLUGIN_DIR="/var/www/html/wp-content/plugins/essential-addons-for-elementor-lite"
+TEMPLATE_DIR="$PLUGIN_DIR/tests/e2e/templates"
 
 echo "==> Activating plugins..."
 ELEMENTOR_SLUG=$(wp plugin list --field=name --allow-root | grep elementor | grep -v essential | head -1)
 EAEL_SLUG=$(wp plugin list --field=name --allow-root | grep essential-addons | head -1)
 [ -n "$ELEMENTOR_SLUG" ] && wp plugin activate "$ELEMENTOR_SLUG" --allow-root 2>/dev/null || true
 [ -n "$EAEL_SLUG" ] && wp plugin activate "$EAEL_SLUG" --allow-root 2>/dev/null || true
+wp plugin activate woocommerce --allow-root 2>/dev/null || true
 
 echo "==> Setting permalink structure..."
 wp rewrite structure '/%postname%/' --allow-root
@@ -39,6 +41,9 @@ create_elementor_page() {
 
 echo "==> Creating test pages..."
 create_elementor_page "Info Box Test" "info-box-test" "info-box.json"
+
+echo "==> Seeding WooCommerce products..."
+wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo.php" --allow-root
 
 echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true

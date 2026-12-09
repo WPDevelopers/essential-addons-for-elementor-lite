@@ -1,7 +1,8 @@
 {
 	"plugins": [
 		".",
-		"https://downloads.wordpress.org/plugin/elementor.zip"
+		"https://downloads.wordpress.org/plugin/elementor.zip",
+		"https://downloads.wordpress.org/plugin/woocommerce.zip"
 	],
 	"config": {
 		"WP_DEBUG": true,

@@ -245,6 +245,16 @@ The conditions that trigger the Astra compat block in Bootstrap are: Astra theme
 
 WC's variable products require `variation_id` and `variations` arrays. The EA handler accepts them but doesn't always validate the variation matches the product — relies on WC's `WC()->cart->add_to_cart` to reject mismatches. Some WC versions return cryptic errors when variation_id is invalid; surface those to the user.
 
+### `eael_product_add_to_cart` keeps only the product's own variation attributes
+
+Quick View and the Product Carousel "Buy Now" button post the whole add-to-cart form as `cart_item_data` (jQuery `serializeArray()`, a list of `{ name, value }` fields) next to `product_data` (`product_id`, `quantity`, `variation_id`). [`eael_product_add_to_cart`](../../../includes/Traits/Ajax_Handler.php) treats all of it as untrusted:
+
+- `product_id` and `variation_id` are cast with `absint()`. A `variation_id` that is not a whole number means "no variation", the same way WooCommerce reads it.
+- Attribute fields are used only when `variation_id` is a real `product_variation`, and only the names its parent product defines as variation attributes (`'attribute_' . sanitize_title( $name )`, built by `eael_get_variation_attribute_keys()`). Every other field is dropped. Attribute names end up stored with the order, so a posted name must never be passed to `WC()->cart->add_to_cart()` as is.
+- Entries that are not `{ name, value }` string pairs are skipped.
+
+If a custom add-to-cart field has to reach the cart, add it through WooCommerce's `woocommerce_add_cart_item_data` filter. Do not widen the attribute list. Covered by [`tests/e2e/specs/woo-add-to-cart-ajax.spec.ts`](../../../tests/e2e/specs/woo-add-to-cart-ajax.spec.ts).
+
 ### Cart fragments mismatch between WC core and EA
 
 EA's add-to-cart handler returns the standard `woocommerce_add_to_cart_fragments` set. If a third-party plugin adds custom fragments that the regular WC add-to-cart handler emits but the EA handler doesn't, those fragments won't update on EA-driven add-to-cart. Symptoms: mini cart counter updates, custom "items added" indicator doesn't.
