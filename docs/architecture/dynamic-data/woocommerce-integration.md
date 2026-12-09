@@ -113,7 +113,10 @@ Plus the `Woo_Product_Comparable` trait (2,330 lines) — the largest single-pur
 ║   Ajax_Handler::eael_ajax_add_to_cart                            ║
 ║       1. check_ajax_referer('essential-addons-elementor',        ║
 ║                              'security')                         ║
-║       2. WC()->cart->add_to_cart(...)                            ║
+║       2. eael_validated_add_to_cart(...)                         ║
+║            woocommerce_add_to_cart_validation filter, then       ║
+║            WC()->cart->add_to_cart(...)                          ║
+║          refused → wp_send_json_error([ notices ])               ║
 ║       3. Build cart fragments (cart count, mini cart, etc.)      ║
 ║       4. wp_send_json_success([ fragments, cart_hash, …])        ║
 ║       │                                                          ║
@@ -182,7 +185,7 @@ End-to-end click → cart updated → fragments refreshed:
 3. **JS reads product context.** `data-product_id`, quantity from input, variation_id if present, plus the localized `nonce` and `ajaxurl` from `Asset_Builder::load_commnon_asset` ([line 391](../../../includes/Classes/Asset_Builder.php#L391)).
 4. **JS POSTs to admin-ajax.php** with action `eael_ajax_add_to_cart`.
 5. **`eael_ajax_add_to_cart` handler.** Security triad: nonce check via `check_ajax_referer('essential-addons-elementor', 'security')`. Sanitize product_id via `absint`, quantity via `wc_stock_amount`.
-6. **WC API call.** `WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variations, $cart_item_data )`. WC handles stock checks, validation, fees.
+6. **WC API call.** `eael_validated_add_to_cart()` runs WooCommerce's `woocommerce_add_to_cart_validation` filter, then `WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variations )`. WC handles stock checks, purchasability, fees. A refused product ends the request with `wp_send_json_error([ 'notices' => … ])`. See [Every add-to-cart handler runs WooCommerce's validation filter](#every-add-to-cart-handler-runs-woocommerces-validation-filter).
 7. **Cart fragments built.** EA's handler asks WC for the standard fragments (`woocommerce_add_to_cart_fragments` filter). Optionally adds EA-specific fragments like the mini cart icon count.
 8. **Response.** `wp_send_json_success([ 'fragments' => $fragments, 'cart_hash' => $cart_hash ])`.
 9. **JS receives response, replaces fragment selectors in DOM.** Standard WC pattern — `.widget_shopping_cart_content` HTML replaced wholesale, `.cart-contents-count` updated.
@@ -244,6 +247,36 @@ The conditions that trigger the Astra compat block in Bootstrap are: Astra theme
 ### `eael_ajax_add_to_cart` does not handle variable products in all configurations
 
 WC's variable products require `variation_id` and `variations` arrays. The EA handler accepts them but doesn't always validate the variation matches the product — relies on WC's `WC()->cart->add_to_cart` to reject mismatches. Some WC versions return cryptic errors when variation_id is invalid; surface those to the user.
+
+### `eael_product_add_to_cart` keeps only the product's own variation attributes
+
+Quick View and the Product Carousel "Buy Now" button post the whole add-to-cart form as `cart_item_data` (jQuery `serializeArray()`, a list of `{ name, value }` fields) next to `product_data` (`product_id`, `quantity`, `variation_id`). [`eael_product_add_to_cart`](../../../includes/Traits/Ajax_Handler.php) treats all of it as untrusted:
+
+- `product_id` and `variation_id` are cast with `absint()`. A `variation_id` that is not a whole number means "no variation", the same way WooCommerce reads it.
+- Attribute fields are used only when `variation_id` is a real `product_variation`, and only the names its parent product defines as variation attributes (`'attribute_' . sanitize_title( $name )`, built by `eael_get_variation_attribute_keys()`). Every other field is dropped. Attribute names end up stored with the order, so a posted name must never be passed to `WC()->cart->add_to_cart()` as is.
+- Entries that are not `{ name, value }` string pairs are skipped.
+
+If a custom add-to-cart field has to reach the cart, add it through WooCommerce's `woocommerce_add_cart_item_data` filter. Do not widen the attribute list. Covered by [`tests/e2e/specs/woo-add-to-cart-ajax.spec.ts`](../../../tests/e2e/specs/woo-add-to-cart-ajax.spec.ts).
+
+### Every add-to-cart handler runs WooCommerce's validation filter
+
+`WC()->cart->add_to_cart()` checks stock, purchasability, sold-individually and the variation itself. It does **not** run the `woocommerce_add_to_cart_validation` filter: WooCommerce applies that filter in each of its own add-to-cart entry points (form submit, `?wc-ajax=add_to_cart`, the Store API) before calling the cart. WooCommerce hooks the password-protected product check there, and other plugins hook their own purchase rules (membership, minimum / maximum quantity, one product per cart).
+
+Both EA handlers therefore add to the cart only through `Ajax_Handler::eael_validated_add_to_cart()`, which applies the filter with the arguments WooCommerce passes (three for a plain product, five for a variation) and then calls the cart. Never call `WC()->cart->add_to_cart()` directly for a shopper's request.
+
+What the handlers answer:
+
+| Handler | Added | Refused |
+| ------- | ----- | ------- |
+| `eael_product_add_to_cart` (Quick View, Carousel "Buy Now") | `success` when at least one item was added, `data.notices` | `error`, `data.notices` |
+| `eael_ajax_add_to_cart` (Woo Add To Cart) | `success`, `data.fragments`, `data.cart_hash`, `data.cart_count`, `data.notices` | `error`, `data.notices` |
+
+- `notices` is the HTML of `wc_print_notices()`. Printing clears the notices, so a refusal is not shown again on the next page the shopper opens.
+- A grouped product counts as added when at least one child was. The answer is then a success whose `notices` explain the children that were refused.
+- The frontend has to handle the refusal: [`quick-view.js`](../../../src/js/view/quick-view.js) and [`woo-product-carousel.js`](../../../src/js/view/woo-product-carousel.js) clear the loading state and print `notices` above the form (`.eael-add-to-cart-notices`), and "Buy Now" does not go to checkout.
+- A validator from another plugin sees the request as EA sends it. Quick View posts the form fields inside `cart_item_data`, not as top-level POST fields, so a validator that reads its own fields from `$_POST` does not find them.
+
+Covered by [`tests/e2e/specs/woo-add-to-cart-ajax.spec.ts`](../../../tests/e2e/specs/woo-add-to-cart-ajax.spec.ts) and [`tests/e2e/specs/woo-quick-view.spec.ts`](../../../tests/e2e/specs/woo-quick-view.spec.ts).
 
 ### Cart fragments mismatch between WC core and EA
 

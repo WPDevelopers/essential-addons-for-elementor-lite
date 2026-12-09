@@ -39,7 +39,7 @@ Every frontend-relevant endpoint, in order of registration. Admin-only utility e
 | `woo_product_pagination_product` | `eael_woo_pagination_product_ajax` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:37`](../../../includes/Traits/Ajax_Handler.php#L37) |
 | `woo_product_pagination` | `eael_woo_pagination_ajax` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:40`](../../../includes/Traits/Ajax_Handler.php#L40) |
 | `eael_product_add_to_cart` | `eael_product_add_to_cart` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:43`](../../../includes/Traits/Ajax_Handler.php#L43) |
-| `eael_ajax_add_to_cart` | `eael_ajax_add_to_cart` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:46`](../../../includes/Traits/Ajax_Handler.php#L46) |
+| `eael_ajax_add_to_cart` | `eael_ajax_add_to_cart` | `eael-ajax-add-to-cart` (field `nonce`) | priv + nopriv | [`Ajax_Handler:46`](../../../includes/Traits/Ajax_Handler.php#L46) |
 | `woo_checkout_update_order_review` | `woo_checkout_update_order_review` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:49`](../../../includes/Traits/Ajax_Handler.php#L49) |
 | `eael_product_quickview_popup` | `eael_product_quickview_popup` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:52`](../../../includes/Traits/Ajax_Handler.php#L52) |
 | `eael_product_gallery` | `ajax_eael_product_gallery` | `eael_product_gallery` | priv + nopriv | [`Ajax_Handler:55`](../../../includes/Traits/Ajax_Handler.php#L55) |
