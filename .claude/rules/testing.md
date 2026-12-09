@@ -16,6 +16,10 @@ npm run test:e2e     # Run all E2E specs
 
 Test site: `http://localhost:8888` — WP admin at `/wp-admin` (`admin` / `password`)
 
+### `wp-env start` fails with "Allowed memory size of 134217728 bytes exhausted"
+
+WP-CLI needs more than PHP's default 128 MB once Elementor and WooCommerce are loaded, so `.wp-env.json` sets `WP_MEMORY_LIMIT` to `512M`. An environment created before that setting cannot pick it up: `wp-env start` runs a WP-CLI command that loads the plugins before it writes the config. Run `npm run test:reset` once to rebuild it.
+
 ## Directory Structure
 
 ```

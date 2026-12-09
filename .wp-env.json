@@ -6,6 +6,7 @@
 	],
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "512M",
 		"SCRIPT_DEBUG": true,
 		"WP_HTTP_BLOCK_EXTERNAL": true
 	},
