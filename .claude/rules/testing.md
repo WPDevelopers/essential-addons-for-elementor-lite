@@ -38,7 +38,22 @@ tests/e2e/
 
 ## WooCommerce Specs
 
-`.wp-env.json` installs WooCommerce and `seed.sh` runs `utils/seed-woo.php`, which creates a simple product (SKU `eael-e2e-simple`) and a variable product (SKU `eael-e2e-variable`). Look products up by SKU through the Store API (`/wp-json/wc/store/v1/products?sku=...`) instead of hard-coding IDs. `specs/woo-add-to-cart-ajax.spec.ts` is the reference for API-level tests of an AJAX handler.
+`.wp-env.json` installs WooCommerce and `seed.sh` runs `utils/seed-woo.php`, which creates these products:
+
+| SKU | Product |
+|-----|---------|
+| `eael-e2e-simple` | Simple |
+| `eael-e2e-variable` | Variable, one variation |
+| `eael-e2e-sold-individually` | Simple, sold individually: a second add to the same cart is refused |
+| `eael-e2e-protected` | Simple, password-protected |
+| `eael-e2e-protected-variable` | Variable, password-protected, one variation |
+| `eael-e2e-grouped` | Grouped: `eael-e2e-simple` and `eael-e2e-protected` |
+
+The password of the protected products is `eael-e2e-password`.
+
+Look products up by SKU through the Store API (`/wp-json/wc/store/v1/products?sku=...`) instead of hard-coding IDs. `specs/woo-add-to-cart-ajax.spec.ts` is the reference for API-level tests of an AJAX handler, `specs/woo-quick-view.spec.ts` for a browser test on the seeded Product Grid page (`/woo-product-grid-test/`).
+
+A nonce that a widget prints only on a page the specs cannot easily build is served by `mu-plugins/e2e-setup.php` (`/wp-json/eael-e2e/v1/woo-add-to-cart-nonce`).
 
 ## Rule
 

@@ -354,6 +354,7 @@ eael.hooks.addAction("init", "ea", () => {
 			}
 
 			$button.addClass("loading");
+			$form.prev(".eael-add-to-cart-notices").remove();
 
 			// Build product data the same way as singlePageAddToCartButton
 			var product_id = $addToCartBtn.val(),
@@ -395,9 +396,17 @@ eael.hooks.addAction("init", "ea", () => {
 					cart_item_data: $form.serializeArray(),
 				},
 				success: function (response) {
-					if (response.success) {
+					if (response && response.success) {
 						$(document.body).trigger("wc_fragment_refresh");
 						window.location.href = checkoutUrl;
+						return;
+					}
+
+					// Nothing was added: stay on the page and show why.
+					$button.removeClass("loading");
+					var notices = response && response.data ? response.data.notices : "";
+					if (typeof notices === "string" && notices.trim() !== "") {
+						$('<div class="woocommerce-notices-wrapper eael-add-to-cart-notices"></div>').html(notices).insertBefore($form);
 					}
 				},
 				error: function () {

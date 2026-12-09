@@ -6,12 +6,23 @@
  * of { name, value } fields and must keep only the variation attributes the product
  * itself defines.
  *
+ * The second half covers eael_ajax_add_to_cart, the handler behind the Woo Add To Cart
+ * widget's "AJAX Add to Cart" switch.
+ *
+ * Both handlers add to the cart the way WooCommerce's own add-to-cart requests do, so a
+ * product WooCommerce refuses there (a password-protected one, a second sold-individually
+ * one) is refused here too, and the answer carries the WooCommerce notice.
+ *
  * These are API-level tests: they post what the buttons post, then read the cart
  * back through the WooCommerce Store API. Products are seeded by utils/seed-woo.php.
  */
 import { test, expect, APIRequestContext } from '@playwright/test';
 
 const AJAX_URL = '/wp-admin/admin-ajax.php';
+
+// Set by utils/seed-woo.php on the password-protected products.
+const EAEL_E2E_PRODUCT_PASSWORD = 'eael-e2e-password';
+const PROTECTED_NOTICE = 'This product is protected and cannot be purchased.';
 
 type Field = { name: string; value: string };
 type ProductData = { product_id: number | string; quantity: number | string; variation_id?: number | string };
@@ -40,6 +51,32 @@ async function addToCart( request: APIRequestContext, productData: ProductData[]
 	} );
 
 	return request.post( AJAX_URL, { form } );
+}
+
+// The nonce the Woo Add To Cart widget prints. It is the same for every logged-out visitor,
+// and the widget only renders on a product template, so the test mu-plugin hands it out.
+async function widgetNonce( request: APIRequestContext ): Promise<string> {
+	const response = await request.get( '/wp-json/eael-e2e/v1/woo-add-to-cart-nonce' );
+	expect( response.ok() ).toBeTruthy();
+	return ( await response.json() ).nonce;
+}
+
+// What the Woo Add To Cart widget posts.
+async function ajaxAddToCart( request: APIRequestContext, nonce: string, fields: Record<string, string | number> ) {
+	const form: Record<string, string> = { action: 'eael_ajax_add_to_cart', nonce };
+	Object.entries( fields ).forEach( ( [ key, value ] ) => {
+		form[ key ] = String( value );
+	} );
+
+	return request.post( AJAX_URL, { form } );
+}
+
+// Submits the password form of a protected product, the way a shopper does.
+async function enterProductPassword( request: APIRequestContext ) {
+	await request.post( '/wp-login.php?action=postpass', {
+		form: { post_password: EAEL_E2E_PRODUCT_PASSWORD },
+		maxRedirects: 0,
+	} );
 }
 
 async function cartItems( request: APIRequestContext ) {
@@ -166,6 +203,214 @@ test.describe( 'Add to cart AJAX', () => {
 		} );
 
 		expect( response.status() ).toBe( 200 );
+		expect( await cartItems( request ) ).toHaveLength( 0 );
+	} );
+} );
+
+test.describe( 'Add to cart AJAX: products WooCommerce refuses', () => {
+	let protectedId: number;
+	let protectedVariableId: number;
+	let protectedVariationId: number;
+
+	test.beforeEach( async ( { request } ) => {
+		const protectedVariable = await productBySku( request, 'eael-e2e-protected-variable' );
+		protectedId = ( await productBySku( request, 'eael-e2e-protected' ) ).id;
+		protectedVariableId = protectedVariable.id;
+		protectedVariationId = protectedVariable.variations[ 0 ].id;
+	} );
+
+	test( 'does not add a password-protected product', async ( { request } ) => {
+		const response = await addToCart( request, [ { product_id: protectedId, quantity: 1, variation_id: 0 } ], [] );
+		const body = await response.json();
+
+		expect( body.success ).toBe( false );
+		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
+		expect( await cartItems( request ) ).toHaveLength( 0 );
+	} );
+
+	test( 'does not add a variation of a password-protected product', async ( { request } ) => {
+		const response = await addToCart(
+			request,
+			[ { product_id: protectedVariableId, quantity: 1, variation_id: protectedVariationId } ],
+			[ { name: 'attribute_size', value: 'Small' } ]
+		);
+		const body = await response.json();
+
+		expect( body.success ).toBe( false );
+		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
+
+		// Same when the variation ID is sent as the product ID.
+		await addToCart( request, [ { product_id: protectedVariationId, quantity: 1, variation_id: 0 } ], [] );
+		expect( await cartItems( request ) ).toHaveLength( 0 );
+	} );
+
+	test( 'adds a password-protected product once the password was entered', async ( { request } ) => {
+		await enterProductPassword( request );
+
+		const response = await addToCart( request, [ { product_id: protectedId, quantity: 1, variation_id: 0 } ], [] );
+		expect( ( await response.json() ).success ).toBe( true );
+
+		const items = await cartItems( request );
+		expect( items ).toHaveLength( 1 );
+		expect( items[ 0 ].id ).toBe( protectedId );
+	} );
+
+	test( 'answers with an error and the notice when nothing was added', async ( { request } ) => {
+		const soldIndividually = await productBySku( request, 'eael-e2e-sold-individually' );
+		const item = [ { product_id: soldIndividually.id, quantity: 1, variation_id: 0 } ];
+
+		const first = await ( await addToCart( request, item, [] ) ).json();
+		expect( first.success ).toBe( true );
+
+		const second = await ( await addToCart( request, item, [] ) ).json();
+		expect( second.success ).toBe( false );
+		expect( second.data.notices ).toContain( 'You cannot add another' );
+
+		const items = await cartItems( request );
+		expect( items ).toHaveLength( 1 );
+		expect( items[ 0 ].quantity ).toBe( 1 );
+
+		// The notice went out with the answer: it must not wait for the next page.
+		const shop = await request.get( '/?post_type=product' );
+		expect( await shop.text() ).not.toContain( 'You cannot add another' );
+	} );
+
+	test( 'adds the products it can and reports the ones it cannot', async ( { request } ) => {
+		const simple = await productBySku( request, 'eael-e2e-simple' );
+
+		const response = await addToCart(
+			request,
+			[
+				{ product_id: simple.id, quantity: 1, variation_id: 0 },
+				{ product_id: protectedId, quantity: 1, variation_id: 0 },
+			],
+			[]
+		);
+		const body = await response.json();
+
+		expect( body.success ).toBe( true );
+		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
+
+		const items = await cartItems( request );
+		expect( items ).toHaveLength( 1 );
+		expect( items[ 0 ].id ).toBe( simple.id );
+	} );
+} );
+
+test.describe( 'Woo Add To Cart widget AJAX (eael_ajax_add_to_cart)', () => {
+	let nonce: string;
+	let protectedId: number;
+	let protectedVariableId: number;
+	let protectedVariationId: number;
+	let groupedId: number;
+
+	test.beforeEach( async ( { request } ) => {
+		nonce = await widgetNonce( request );
+
+		const protectedVariable = await productBySku( request, 'eael-e2e-protected-variable' );
+		protectedId = ( await productBySku( request, 'eael-e2e-protected' ) ).id;
+		protectedVariableId = protectedVariable.id;
+		protectedVariationId = protectedVariable.variations[ 0 ].id;
+		groupedId = ( await productBySku( request, 'eael-e2e-grouped' ) ).id;
+	} );
+
+	test( 'adds a simple product', async ( { request } ) => {
+		const simple = await productBySku( request, 'eael-e2e-simple' );
+
+		const response = await ajaxAddToCart( request, nonce, { product_id: simple.id, product_type: 'simple', quantity: 2 } );
+		const body = await response.json();
+
+		expect( body.success ).toBe( true );
+		expect( body.data.cart_count ).toBe( 2 );
+
+		const items = await cartItems( request );
+		expect( items ).toHaveLength( 1 );
+		expect( items[ 0 ].id ).toBe( simple.id );
+	} );
+
+	test( 'adds a variation', async ( { request } ) => {
+		const variable = await productBySku( request, 'eael-e2e-variable' );
+		const variationId = variable.variations[ 0 ].id;
+
+		const response = await ajaxAddToCart( request, nonce, {
+			product_id: variable.id,
+			product_type: 'variable',
+			variation_id: variationId,
+			quantity: 1,
+			attribute_size: 'Small',
+			attribute_color: 'Red',
+		} );
+		expect( ( await response.json() ).success ).toBe( true );
+
+		const items = await cartItems( request );
+		expect( items ).toHaveLength( 1 );
+		expect( items[ 0 ].id ).toBe( variationId );
+	} );
+
+	test( 'does not add a password-protected product', async ( { request } ) => {
+		const response = await ajaxAddToCart( request, nonce, { product_id: protectedId, product_type: 'simple', quantity: 1 } );
+		const body = await response.json();
+
+		expect( body.success ).toBe( false );
+		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
+		expect( await cartItems( request ) ).toHaveLength( 0 );
+	} );
+
+	test( 'does not add a variation of a password-protected product', async ( { request } ) => {
+		const response = await ajaxAddToCart( request, nonce, {
+			product_id: protectedVariableId,
+			product_type: 'variable',
+			variation_id: protectedVariationId,
+			quantity: 1,
+			attribute_size: 'Small',
+		} );
+		const body = await response.json();
+
+		expect( body.success ).toBe( false );
+		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
+		expect( await cartItems( request ) ).toHaveLength( 0 );
+	} );
+
+	test( 'adds a password-protected product once the password was entered', async ( { request } ) => {
+		await enterProductPassword( request );
+
+		const response = await ajaxAddToCart( request, nonce, { product_id: protectedId, product_type: 'simple', quantity: 1 } );
+		expect( ( await response.json() ).success ).toBe( true );
+
+		const items = await cartItems( request );
+		expect( items ).toHaveLength( 1 );
+		expect( items[ 0 ].id ).toBe( protectedId );
+	} );
+
+	test( 'adds the children of a grouped product it can and reports the others', async ( { request } ) => {
+		const simple = await productBySku( request, 'eael-e2e-simple' );
+
+		const response = await ajaxAddToCart( request, nonce, {
+			product_id: groupedId,
+			product_type: 'grouped',
+			[ `quantity[${ simple.id }]` ]: 1,
+			[ `quantity[${ protectedId }]` ]: 1,
+		} );
+		const body = await response.json();
+
+		expect( body.success ).toBe( true );
+		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
+
+		const items = await cartItems( request );
+		expect( items ).toHaveLength( 1 );
+		expect( items[ 0 ].id ).toBe( simple.id );
+	} );
+
+	test( 'answers with an error when no child of a grouped product was added', async ( { request } ) => {
+		const response = await ajaxAddToCart( request, nonce, {
+			product_id: groupedId,
+			product_type: 'grouped',
+			[ `quantity[${ protectedId }]` ]: 1,
+		} );
+		const body = await response.json();
+
+		expect( body.success ).toBe( false );
+		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
 		expect( await cartItems( request ) ).toHaveLength( 0 );
 	} );
 } );

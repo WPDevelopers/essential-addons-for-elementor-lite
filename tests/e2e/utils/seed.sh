@@ -41,6 +41,7 @@ create_elementor_page() {
 
 echo "==> Creating test pages..."
 create_elementor_page "Info Box Test" "info-box-test" "info-box.json"
+create_elementor_page "Woo Product Grid Test" "woo-product-grid-test" "woo-product-grid.json"
 
 echo "==> Seeding WooCommerce products..."
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo.php" --allow-root
@@ -49,4 +50,4 @@ echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
-echo "    Pages: /info-box-test/"
+echo "    Pages: /info-box-test/ /woo-product-grid-test/"
