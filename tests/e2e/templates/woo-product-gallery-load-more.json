@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ea400001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea400002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea400003",
+            "elType": "widget",
+            "widgetType": "eael-woo-product-gallery",
+            "settings": {
+              "eael_product_gallery_product_filter": "recent-products",
+              "eael_product_gallery_categories": [ "__EAEL_E2E_CAT_OUTLET__" ],
+              "eael_woo_product_gallery_terms_show_all": "yes",
+              "eael_product_gallery_products_count": 2,
+              "orderby": "title",
+              "order": "DESC",
+              "show_load_more": "true"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

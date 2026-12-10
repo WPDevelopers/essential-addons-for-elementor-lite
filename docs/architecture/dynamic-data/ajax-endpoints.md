@@ -198,6 +198,10 @@ Handlers that `wp_parse_str( $_POST['args'], $args )` and pass `$args` straight 
 
 WordPress automatically adds slashes to `$_POST` data. `wp_parse_str` does not strip them. If you use the parsed array directly without `wp_unslash`, you get backslash-prefixed values. Handlers that build SQL/HTML strings from `$args` are at risk. Apply `wp_unslash` early.
 
+### Product queries need the catalog rule from the server
+
+A handler that lists products from request args must add WooCommerce's catalog visibility rule itself. A `product_visibility` clause that only exists inside the request's `tax_query` is gone as soon as the request leaves it out or the handler rebuilds `tax_query`. `ajax_load_more()` does this in `eael_keep_load_more_inside_catalog()`, right before its `WP_Query`; details in [load-more-and-pagination.md](load-more-and-pagination.md#products-the-catalog-rule-is-added-by-the-handler).
+
 ### Widget settings retrieval failing for cloned widgets
 
 Several load-more handlers fetch widget settings by walking `Plugin::$instance->documents->get(...)->get_elements_data()` and filtering by element id. If a widget is duplicated within the page, the id may collide unpredictably. Most reports of "load more works for one widget on the page but not others" trace to this.

@@ -291,12 +291,19 @@ No shared patterns from [`_patterns.md`](_patterns.md) apply — no Liquid Glass
 - **Diagnose:** inspect `.eael-post-appender` for `data-ssi-tablet` / `data-ssi-mobile` attrs
 - **Fix:** enable per-device switchers in panel; the initial render only emits desktop by default
 
+### Load More on a tab lists different products than the tab
+
+- **How it works:** `load-more.js` sends the active tab as `taxonomy` with every Load More request of this widget. `ajax_load_more()` builds the tab's clause from it and keeps the `product_visibility` clauses of the widget's args (catalog visibility, "Featured Products") next to it. The handler then adds its own catalog rule before the query runs. See [load-more-and-pagination.md](../architecture/dynamic-data/load-more-and-pagination.md#products-the-catalog-rule-is-added-by-the-handler)
+- **Diagnose:** check the `tax_query` of the Load More `WP_Query` via Query Monitor. It must hold the tab's term, the widget's `product_visibility` clauses and the handler's `exclude-from-catalog` clause, all under `AND`. If only the tab's term is there, later pages are offset against a different list: products repeat, some never load, and products outside the catalog appear
+- **Not covered:** with categories AND tags selected and `relation_cats_tags` set to AND, the tab handler (`ajax_eael_product_gallery`) adds the other taxonomy's clause, Load More does not. Regression spec: [`woo-product-load-more-catalog.spec.ts`](../../tests/e2e/specs/woo-product-load-more-catalog.spec.ts)
+
 ## Known Limitations
 
 - **`eael_woo_after_product_loop` fires THREE TIMES per render** ([lines 2948, 2955, 2961](../../includes/Elements/Woo_Product_Gallery.php#L2948)) — worst case in EA WC widgets. Listeners hit 3× per render; idempotency required.
 - **`eael_woo_before_product_loop` fires TWICE** ([lines 2890, 2941](../../includes/Elements/Woo_Product_Gallery.php#L2890)) — once before template lookup, once before actual loop.
 - **All emissions are no-arg** — differs from Product_Grid which passes `$preset_slug` to its first `eael_woo_before_product_loop` call. Listeners reading `$preset_slug` from this widget get `null`.
 - **`id="eael-product-gallery"` is hardcoded** — multi-instance page produces duplicate HTML IDs. Same bug as Product_Grid.
+- **"Related Products" filter drops the catalog visibility clause on the first render** — `build_product_query()` assigns a new `tax_query` for that filter instead of adding to the one that holds the `product_visibility` clause. Page one can list a hidden related product; Load More cannot, since the handler adds the catalog rule itself.
 - **`build_product_query()` locally defined** — drift risk with Product_Grid + Carousel.
 - **`convert_wp_query_args_to_wc_product_query()` helper unclear-if-called** ([line 2995](../../includes/Elements/Woo_Product_Gallery.php#L2995)) — defined but no obvious caller in `render()`. Likely dead code or used by a different render path.
 - **`localStorage.setItem('eael-cat-tab', 'true')` flag never read** ([line 21 of woo-product-gallery.js](../../src/js/view/woo-product-gallery.js#L21)) — dead JS code. localStorage pollution.
