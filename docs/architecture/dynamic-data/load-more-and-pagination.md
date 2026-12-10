@@ -161,7 +161,7 @@ Both JS and PHP branch on `data-class` (the widget's PHP class FQN). This is the
 | `\…\Elements\Post_Timeline` | Same default branch | Excerpt expander indicator compat |
 | `\…\Elements\Product_Grid` | Filters `li` from response, appends to `.eael-product-grid .products`, masonry isotope, re-init `.wc_product_gallery()` for any new items | Fires `eael_woo_before_product_loop` |
 | `\…\Elements\Woo_Product_List` | Default-ish branch | Fires `eael/woo-product-list/before-product-loop` |
-| `\…\Elements\Woo_Product_Gallery` | Reads active category-tab data, paginates per-tab via `data("page")` on the tab; on empty response, hides load-more and removes infinite-scroll wrapper | tax_query rebuilt from `$_REQUEST['taxonomy']`, sanitized via `sanitize_taxonomy_data` |
+| `\…\Elements\Woo_Product_Gallery` | Reads active category-tab data, paginates per-tab via `data("page")` on the tab; on empty response, hides load-more and removes infinite-scroll wrapper | category / tag part of tax_query rebuilt from `$_REQUEST['taxonomy']`, sanitized via `sanitize_taxonomy_data`; the `product_visibility` clauses of the args are kept |
 | `\…\Pro\Elements\Dynamic_Filterable_Gallery` | Collects `data-itemid` from already-rendered items into `exclude_ids`, sends `active_term_id` + `active_taxonomy`. Page flag is fixed to 1 since exclusion drives pagination. Filter-button "no more posts" UI on empty | **Owned by Pro** (`Pro\Traits\Load_More`, via `eael/load_more/prepare_query` + `eael/load_more/before_items_html`): hybrid ACF + taxonomy query, attachment taxonomy map, post__in / post__not_in juggling, hidden `found_posts` marker. Lite's `legacy_pro_load_more_prepare()` runs only with Pro ≤ 7.0.3 |
 | `\…\Pro\Elements\Post_Block` | Default branch | **Owned by Pro** (`Pro\Traits\Load_More`): old → new control-name compat (e.g. `eael_post_block_hover_animation` → `post_block_hover_animation`), FA4-migrated icon resolution. Lite's legacy copy runs only with Pro ≤ 7.0.3 |
 
@@ -208,6 +208,23 @@ After appending content, isotope needs both `appended` and `layout` calls. The J
 ### `data-args` shape vs `Helper::get_query_args` shape
 
 The `data-args` attribute is a query-string-serialised view of the widget's saved settings — but the server discards most of it after `wp_parse_str` and re-derives args via `Helper::get_query_args` against the saved settings (retrieved by widget id). So mutating `data-args` client-side does almost nothing for visibility — which is intentional security. It does carry a few caller-controlled fields like `tax_query.relation` and `date_query` shape that the handler honours after sanitisation.
+
+### Products: the catalog rule is added by the handler
+
+A product widget's `data-args` carries a `product_visibility` clause inside `tax_query`. That clause cannot be what keeps products out of a Load More answer, because the request decides whether it arrives: unsigned args can leave `tax_query` out, and a Woo Product Gallery tab rebuilds it even when the args are signed. So `ajax_load_more()` adds the rule itself, as the last step before `new WP_Query( $args )` and after the `eael/load_more/prepare_query` filter:
+
+```php
+$args = $this->eael_keep_load_more_inside_catalog( $args );
+// tax_query becomes: [ 'relation' => 'AND', <the request's tax_query as one group>, <product_visibility NOT IN exclude-from-catalog> ]
+```
+
+- **Which rule.** The one WooCommerce puts on its own shop and archive queries (`WC_Query::get_tax_query()`): no product marked `exclude-from-catalog`. That covers the "Hidden" and "Search results only" catalog visibility. "Shop only" products stay listable. A widget whose own args also exclude `exclude-from-search` keeps that stricter rule, because the request's clauses stay in place under the same `AND`.
+- **When.** Whenever the query can return products: `post_type` is `product`, `any`, a list holding either, or empty (WP_Query then derives the type from the tax_query). Other post types have no `product_visibility` terms, so nothing changes for them.
+- **Tabs.** When `$_REQUEST['taxonomy']` is set, the tab's clause replaces the widget's category / tag clauses only. The top-level `product_visibility` clauses of the incoming args (catalog visibility, "Featured Products") are kept next to it, with the tab's clause nested one level down so its own `OR` cannot reach them.
+- **Page one is not touched.** Post Grid, and Pro's Post Block, Dynamic Filterable Gallery and Content Timeline, do not filter by catalog visibility on their first render. Set to the `product` post type they list a hidden product on page one, and Load More does not. Woo Product Gallery with the "Related Products" filter does the same, because its first render replaces `tax_query`.
+- **Search results pages.** WooCommerce uses the opposite term there (`exclude-from-search`). An AJAX request cannot tell it came from a search page, so a Woo Product Gallery on one loses "Search results only" products on Load More.
+
+Regression spec: [`tests/e2e/specs/woo-product-load-more-catalog.spec.ts`](../../../tests/e2e/specs/woo-product-load-more-catalog.spec.ts).
 
 ### `$max_page` mismatch
 
