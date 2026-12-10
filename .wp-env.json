@@ -1,10 +1,12 @@
 {
 	"plugins": [
 		".",
-		"https://downloads.wordpress.org/plugin/elementor.zip"
+		"https://downloads.wordpress.org/plugin/elementor.zip",
+		"https://downloads.wordpress.org/plugin/woocommerce.zip"
 	],
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "512M",
 		"SCRIPT_DEBUG": true,
 		"WP_HTTP_BLOCK_EXTERNAL": true
 	},

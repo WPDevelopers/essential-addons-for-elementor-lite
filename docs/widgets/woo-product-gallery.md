@@ -257,9 +257,9 @@ No shared patterns from [`_patterns.md`](_patterns.md) apply — no Liquid Glass
 
 ### Tab filter shows wrong taxonomy when "All" tab pipes both cat + tag
 
-- **Likely cause:** "All" tab uses `data-taxonomy="product_cat|product_tag"` (pipe-separated) but server-side AJAX handler's `sanitize_taxonomy_data()` may treat this as a single string instead of splitting it
-- **Diagnose:** check Ajax_Handler `sanitize_taxonomy_data` implementation; check `tax_query` shape in `WP_Query` log via Query Monitor
-- **Fix:** check if `sanitize_taxonomy_data` splits on `|`; if not, the "All" tab may only filter by the first taxonomy
+- **How it works:** the "All" tab sends `data-taxonomy="product_cat|product_tag"` (pipe-separated) with the category IDs in `terms` and the tag IDs in `terms_tag`. `eael_terms_query_multiple()` splits that into one `product_cat` clause and one `product_tag` clause joined by the widget's `relation_cats_tags` (default `OR`). `convert_pagination_args_to_wc_product_query()` then nests that pair under a top-level `AND` (`eael_group_client_tax_query()`), so the clauses WooCommerce appends for product type and catalog visibility apply to the whole pair. The tab lists the same products as the first render: the selected categories and tags, catalog-visible products only.
+- **Diagnose:** check the `tax_query` shape in the `WP_Query` log via Query Monitor. The category / tag pair must sit inside a nested group, not at the top level. At the top level with `OR`, the appended product type clause matches every product and the tab lists the whole store
+- **Fix:** keep the nesting in `convert_pagination_args_to_wc_product_query()`. See [ajax-endpoints.md](../architecture/dynamic-data/ajax-endpoints.md#request-tax_query-handed-to-wc_product_query); regression spec: [`woo-product-listing-catalog.spec.ts`](../../tests/e2e/specs/woo-product-listing-catalog.spec.ts)
 
 ### Multiple widgets on same page — second tab's products show in first widget
 

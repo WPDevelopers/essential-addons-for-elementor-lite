@@ -889,6 +889,32 @@ trait Ajax_Handler {
 	}
 
 	/**
+	 * Keep a request's tax_query as one group under a top-level AND.
+	 *
+	 * WC_Product_Query adds its own clauses (product type, catalog visibility) to the top
+	 * level of tax_query, next to whatever is already there. The tax_query handled here comes
+	 * from the request, and its top-level `relation` decides how those added clauses combine
+	 * with the rest: with `OR`, a product only has to match one of them, so the added clauses
+	 * stop narrowing the result. Nesting the request's clauses one level down keeps their own
+	 * relation between themselves, while the clauses WooCommerce adds always apply.
+	 *
+	 * @param mixed $tax_query tax_query taken from the request.
+	 * @return array Grouped tax_query, or an empty array when there is nothing usable.
+	 */
+	private function eael_group_client_tax_query( $tax_query ) {
+		// A tax_query that is not an array cannot hold a clause, and WC_Product_Query
+		// appends to it with [], which is a fatal error on a string.
+		if ( ! is_array( $tax_query ) || empty( $tax_query ) ) {
+			return array();
+		}
+
+		return array(
+			'relation' => 'AND',
+			$tax_query,
+		);
+	}
+
+	/**
 	 * Convert pagination arguments to WC_Product_Query arguments
 	 * @param array $args Original arguments from pagination
 	 * @param array $settings Widget settings
@@ -947,7 +973,10 @@ trait Ajax_Handler {
 			$wc_args['meta_query'] = $args['meta_query'];
 		}
 		if ( isset( $args['tax_query'] ) ) {
-			$wc_args['tax_query'] = $args['tax_query'];
+			$tax_query = $this->eael_group_client_tax_query( $args['tax_query'] );
+			if ( $tax_query ) {
+				$wc_args['tax_query'] = $tax_query;
+			}
 		}
 
 		// Handle meta_key and meta_value

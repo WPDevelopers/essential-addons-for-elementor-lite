@@ -250,7 +250,7 @@ Distinguish **public extension hooks** (intended for Pro and third-party use) fr
 | `woocommerce_product_query_meta_query` | filter (emitted via WPC Wholesale passthrough) | `(array $meta_query, WC_Query $query)` | Only fires when `function_exists('whols_lite')` ([line 4020](../../includes/Elements/Product_Grid.php#L4020)) |
 | `woocommerce_product_add_to_cart_text` | filter (consumed) | `(string $text, WC_Product $product)` | Custom add-to-cart label per product type — registered before render, removed after ([lines 3700, 3801](../../includes/Elements/Product_Grid.php#L3700)) |
 | `wp_ajax_load_more` / `wp_ajax_nopriv_load_more` | action (consumed) | shared with Post_Grid | Load More AJAX dispatcher; matches by `class` parameter |
-| `wp_ajax_woo_product_pagination_product` / `_nopriv` | action (consumed) | — | Numbered pagination — product list HTML render path |
+| `wp_ajax_woo_product_pagination_product` / `_nopriv` | action (consumed) | — | Numbered pagination — product list HTML render path. Runs `WC_Product_Query`: `status` and `visibility` are set server-side and the request's `tax_query` is nested under a top-level `AND`, see [ajax-endpoints.md](../architecture/dynamic-data/ajax-endpoints.md#request-tax_query-handed-to-wc_product_query) |
 | `wp_ajax_woo_product_pagination` / `_nopriv` | action (consumed) | — | Numbered pagination — pagination-bar render path |
 | `wp_ajax_eael_product_grid` / `_nopriv` | action (consumed) | — | Compare button AJAX — builds the comparison-table HTML |
 | `wp_ajax_eael_product_quickview_popup` / `_nopriv` | action (consumed) | — | Quick View popup AJAX |
