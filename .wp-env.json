@@ -1,7 +1,11 @@
 {
+	"phpVersion": "8.3",
 	"plugins": [
 		".",
-		"https://downloads.wordpress.org/plugin/elementor.zip"
+		"https://downloads.wordpress.org/plugin/elementor.zip",
+		"https://downloads.wordpress.org/plugin/contact-form-7.zip",
+		"https://downloads.wordpress.org/plugin/weforms.zip",
+		"https://downloads.wordpress.org/plugin/caldera-forms.1.9.7.zip"
 	],
 	"config": {
 		"WP_DEBUG": true,

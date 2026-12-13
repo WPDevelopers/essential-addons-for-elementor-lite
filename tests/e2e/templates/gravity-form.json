@@ -1,0 +1,28 @@
+[
+  {
+    "id": "ea0gf001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0gf002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea0gf003",
+            "elType": "widget",
+            "widgetType": "eael-gravity-form",
+            "settings": {
+              "contact_form_list": "__FORM_ID__",
+              "form_title": "",
+              "form_description": "",
+              "form_ajax": ""
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -109,13 +109,34 @@ Each form widget follows the same pattern:
 1. **Detection** in `register_controls` — bail out with an empty controls section if the plugin is inactive.
 2. **Form list control** — calls the plugin's "list all forms" API (`wpforms()->form->get`, `GFAPI::get_forms`, `Ninja_Forms()->forms()->get_forms`, etc.) to populate a SELECT.
 3. **Render** — calls the plugin's render API (`wpforms_display`, `Caldera_Forms::render_form`, `gravity_form`, `Ninja_Forms()->display`, `wp_print_request_filter`).
-4. **Style compat** in `Enqueue::before_enqueue_styles` — registers the plugin's stylesheet handles so the form is styled when rendered inside an EA-built page.
+4. **Output encoding** — the form's markup is passed through `Helper::eael_encode_form_shortcode_brackets()` before it is echoed (Contact Form 7, Gravity Forms, Caldera Forms, weForms). See [Form markup and shortcode brackets](#form-markup-and-shortcode-brackets) below.
+5. **Style compat** in `Enqueue::before_enqueue_styles` — registers the plugin's stylesheet handles so the form is styled when rendered inside an EA-built page.
 
 The Gravity Forms compat is the most extensive (registers theme-reset, theme-foundation, theme-framework styles per [`Enqueue.php:25-38`](../../../includes/Traits/Enqueue.php#L25)). WPForms is simpler: just `wpforms()->frontend->assets_css()`.
 
 iframe-based widgets (Formstack, TypeForm) skip the integration entirely — they embed an iframe pointing at the form provider's hosted form.
 
 Caldera Forms also has a JS handle re-registration in [`Helper.php:626`](../../../includes/Classes/Helper.php#L626) for AJAX-heavy contexts.
+
+#### Form markup and shortcode brackets
+
+A form widget's output ends up inside Elementor's builder content, and that content goes through `do_shortcode()` again afterwards: core's `the_content` filter runs it at priority 11, after Elementor inserts the builder output at priority 9, and Elementor runs it on templates. A form plugin's own shortcode output is never scanned twice when the form is placed with a plain shortcode, so plugins don't expect it. Text a form fills back into its fields (from a failed submission, or from a query parameter) keeps its square brackets, so it would be parsed as a shortcode on that second pass.
+
+`Helper::eael_encode_form_shortcode_brackets( $html )` replaces `[` / `]` with `&#x5B;` / `&#x5D;` in the markup:
+
+- **Browsers decode the entities** in attribute values and `<textarea>` text, so fields still show and submit the same value, and names such as `your-topics[]` or `name[first]` work as before.
+- **Hex entities, not `&#91;`:** `do_shortcode()` turns `&#91;` / `&#93;` back into brackets (`unescape_invalid_shortcodes()`). Same choice as the Breadcrumbs widget.
+- **`<script>` and `<style>` bodies are left alone:** entities are not decoded there, and Gravity Forms prints inline JS/JSON and CSS attribute selectors that contain brackets.
+- If the regex fails on a PCRE limit, everything is encoded: a broken inline script is visible, text read as a shortcode is not.
+
+| Widget | Uses the helper | Why / why not |
+|---|---|---|
+| Contact Form 7, Gravity Forms, Caldera Forms, weForms | ✅ | The widget echoes the plugin's server-rendered markup |
+| WPForms, Fluent Forms | — | The plugins encode brackets in filled-in values themselves |
+| Ninja Forms | — | Fields are rendered client-side from JSON |
+| Formstack, Typeform | — | iframe embeds, no form markup in the page |
+
+**Any new form integration that echoes a plugin's markup must wrap it in the helper.** `tests/e2e/specs/form-integrations.spec.ts` checks every wrapped widget with a probe shortcode (`tests/e2e/mu-plugins/e2e-shortcode-probe.php`), with and without JavaScript.
 
 ### ACF (Advanced Custom Fields)
 
