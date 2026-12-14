@@ -174,20 +174,18 @@ eael.hooks.addAction("init", "ea", () => {
                 },100);
             }
 
-            //
-            let eaelGetTokenPromise = new Promise(function (eaelGetTokenResolve, eaelGetTokenReject) {
-                eael.getToken();
-
-                let interval = setInterval(function () {
-                    if (eael.noncegenerated === true && typeof localize.nonce !== 'undefined') {
-                        eaelGetTokenResolve(localize.nonce);
-                        clearInterval(interval);
+            // The forms keep the nonce printed by wp_nonce_field() so they work
+            // without JavaScript, but a cached page can carry an expired one.
+            // Swap in a fresh token on the visitor's first interaction with
+            // the widget rather than on load, so a page view alone costs no
+            // admin-ajax request. Typing the credentials gives the request
+            // time to finish before the form is submitted. (#1073)
+            $scope.one('focusin pointerdown touchstart', function () {
+                eael.getNonce().then(function (updatedNonce) {
+                    if (updatedNonce) {
+                        $('#eael-login-nonce, #eael-register-nonce, #eael-lostpassword-nonce, #eael-resetpassword-nonce').val(updatedNonce);
                     }
-                }, 100);
-            });
-
-            eaelGetTokenPromise.then(function (updatedNonce) {
-                $('#eael-login-nonce, #eael-register-nonce, #eael-lostpassword-nonce, #eael-resetpassword-nonce').val(updatedNonce);
+                });
             });
 
             if(!isProAndAjaxEnabled){

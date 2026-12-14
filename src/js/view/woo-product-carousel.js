@@ -385,13 +385,13 @@ eael.hooks.addAction("init", "ea", () => {
 				});
 			}
 
-			$.ajax({
+			eael.getNonce().then((eaelNonce) => $.ajax({
 				url: localize.ajaxurl,
 				type: "post",
 				data: {
 					action: "eael_product_add_to_cart",
 					product_data: product_data,
-					security: localize.nonce,
+					security: eaelNonce,
 					cart_item_data: $form.serializeArray(),
 				},
 				success: function (response) {
@@ -403,7 +403,7 @@ eael.hooks.addAction("init", "ea", () => {
 				error: function () {
 					$button.removeClass("loading");
 				},
-			});
+			}));
 		});
 
 		// Sync Buy Now button disabled state with Add to Cart for variable products

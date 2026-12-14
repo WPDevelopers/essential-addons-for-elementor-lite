@@ -199,7 +199,7 @@ eael.hooks.addAction("init", "ea", () => {
 				widgetclass = ".elementor-element-" + widgetid,
 				template_info = navClass.data("template");
 
-			$.ajax({
+			eael.getNonce().then((eaelNonce) => $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {
@@ -209,7 +209,7 @@ eael.hooks.addAction("init", "ea", () => {
 					args: args,
 					widget_id: widgetid,
 					page_id: pageid,
-					security: localize.nonce,
+					security: eaelNonce,
 					templateInfo: template_info,
 				},
 				beforeSend: function () {
@@ -229,9 +229,9 @@ eael.hooks.addAction("init", "ea", () => {
 				complete: function () {
 					$(widgetclass).removeClass("eael-product-loader");
 				},
-			});
+			}));
 
-			$.ajax({
+			eael.getNonce().then((eaelNonce) => $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {
@@ -241,7 +241,7 @@ eael.hooks.addAction("init", "ea", () => {
 					args: args,
 					widget_id: widgetid,
 					page_id: pageid,
-					security: localize.nonce,
+					security: eaelNonce,
 					template_name: template_info.name,
 				},
 
@@ -254,7 +254,7 @@ eael.hooks.addAction("init", "ea", () => {
 						scrollTop: $(widgetclass + " .eael-product-grid").offset().top - 50
 					}, 500);
 				},
-			});
+			}));
 		});
 
 		eael.hooks.doAction("quickViewPopupViewInit",$scope,$);

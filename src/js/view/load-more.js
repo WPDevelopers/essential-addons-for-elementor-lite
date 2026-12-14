@@ -1,8 +1,6 @@
 (function ($) {
 	"use strict";
 
-	eael.getToken();
-
 	$(document).on("click", ".eael-load-more-button", function (e) {
 		e.preventDefault();
 		e.stopPropagation();
@@ -12,7 +10,6 @@
 			$text = $LoaderSpan.html(),
 			$widget_id = $this.data("widget"),
 			$page_id = $this.data("page-id"),
-			$nonce = localize.nonce,
 			$scope = $(".elementor-element-" + $widget_id),
 			$class = $this.data("class"),
 			$args = $this.data("args"),
@@ -38,7 +35,6 @@
 			page: $page,
 			page_id: $page_id,
 			widget_id: $widget_id,
-			nonce: $nonce,
 			template_info: $template_info,
 		};
 
@@ -134,10 +130,10 @@
 			}
 		}
 
-		$.ajax({
+		eael.getNonce().then((eaelNonce) => $.ajax({
 			url: localize.ajaxurl,
 			type: "post",
-			data: $data,
+			data: { ...$data, nonce: eaelNonce },
 			success: function (response) {
 				var $content = $(response);
 				$this.removeAttr('disabled');
@@ -256,7 +252,7 @@
 			error: function (response) {
 				console.log(response);
 			},
-		});
+		}));
 	});
 
 	$(window).on('scroll', function(){

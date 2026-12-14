@@ -27,12 +27,12 @@ jQuery(window).on("elementor/frontend/init", function () {
             $this.addClass("button--loading");
             $LoaderSpan.html(localize.i18n.loading);
 
-            $.ajax({
+            eael.getNonce().then((eaelNonce) => $.ajax({
                 url: localize.ajaxurl,
                 type: "post",
                 data: {
                     action: "facebook_feed_load_more",
-                    security: localize.nonce,
+                    security: eaelNonce,
                     page: $page,
                     post_id: $post_id,
                     widget_id: $widget_id,
@@ -60,7 +60,7 @@ jQuery(window).on("elementor/frontend/init", function () {
                 },
                 error: function () {
                 }
-            });
+            }));
         });
 
         var FacebookGallery = function ($src) {

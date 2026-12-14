@@ -478,6 +478,46 @@ class Asset_Builder {
 			'cart_page_url'      => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '',
 			'el_breakpoints'     => ( isset( Plugin::$instance->breakpoints ) && method_exists( Plugin::$instance->breakpoints, 'get_breakpoints_config' ) ) ? Plugin::$instance->breakpoints->get_breakpoints_config() : '',
 		] );
+
+		if ( ! $this->should_print_nonce() ) {
+			unset( $this->localize_objects['nonce'] );
+		}
+	}
+
+	/**
+	 * Whether the 'essential-addons-elementor' nonce goes into the page's
+	 * `localize` object.
+	 *
+	 * The front-end scripts fetch it on demand through eael_get_token
+	 * (eael.getNonce()), so a logged-out page does not need it. Printing it
+	 * there keeps page caches from serving the page as a static file, and a
+	 * cached copy that outlives the nonce sends a dead token. (#1073)
+	 *
+	 * It is still printed:
+	 * - for logged-in users and in the editor or preview, whose pages are not
+	 *   cached and whose editor scripts read it directly;
+	 * - when an older Pro build is active, because its front-end scripts read
+	 *   localize.nonce directly. Pro builds that fetch it on demand return
+	 *   true from 'eael/pro/fetches_nonce_on_demand'.
+	 *
+	 * @return bool
+	 */
+	protected function should_print_nonce() {
+		$print = is_user_logged_in()
+			|| $this->is_edit()
+			|| ( defined( 'EAEL_PRO_PLUGIN_VERSION' ) && ! apply_filters( 'eael/pro/fetches_nonce_on_demand', false ) );
+
+		/**
+		 * Filters whether the front-end `localize` object carries a nonce.
+		 *
+		 * Return true if custom code reads `localize.nonce` without calling
+		 * eael.getNonce().
+		 *
+		 * @since 6.8.13
+		 *
+		 * @param bool $print Whether to print the nonce.
+		 */
+		return (bool) apply_filters( 'eael/localize_objects/print_nonce', $print );
 	}
 
 
