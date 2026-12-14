@@ -8,6 +8,7 @@ ELEMENTOR_SLUG=$(wp plugin list --field=name --allow-root | grep elementor | gre
 EAEL_SLUG=$(wp plugin list --field=name --allow-root | grep essential-addons | head -1)
 [ -n "$ELEMENTOR_SLUG" ] && wp plugin activate "$ELEMENTOR_SLUG" --allow-root 2>/dev/null || true
 [ -n "$EAEL_SLUG" ] && wp plugin activate "$EAEL_SLUG" --allow-root 2>/dev/null || true
+wp plugin activate woocommerce --allow-root 2>/dev/null || true
 
 echo "==> Setting permalink structure..."
 wp rewrite structure '/%postname%/' --allow-root
@@ -39,9 +40,13 @@ create_elementor_page() {
 
 echo "==> Creating test pages..."
 create_elementor_page "Info Box Test" "info-box-test" "info-box.json"
+create_elementor_page "Woo Checkout Test" "woo-checkout-test" "woo-checkout.json"
+
+echo "==> Seeding WooCommerce data..."
+wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-woo.php" --allow-root
 
 echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
-echo "    Pages: /info-box-test/"
+echo "    Pages: /info-box-test/ /woo-checkout-test/"
