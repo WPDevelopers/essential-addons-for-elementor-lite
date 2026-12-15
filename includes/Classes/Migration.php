@@ -60,11 +60,6 @@ class Migration
 		}
 	}
 
-    /**
-     * Plugin migrator
-     *
-     * @since 3.0.0
-     */
 	/**
 	 * Remove the generated eael-{post_id}.css/js files after a version change.
 	 *
@@ -112,6 +107,11 @@ class Migration
 		$wpdb->delete( $wpdb->options, [ 'option_name' => $lock ] );
 	}
 
+    /**
+     * Plugin migrator
+     *
+     * @since 3.0.0
+     */
 	public function migrator() {
 		// set current version to db
 		if ( get_option( 'eael_version' ) != EAEL_PLUGIN_VERSION ) {
