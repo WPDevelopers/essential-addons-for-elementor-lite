@@ -131,7 +131,7 @@ jQuery(window).on("elementor/frontend/init", function () {
 	 * it fails. (#1073)
 	 *
 	 * One request serves every caller on the page. A failed request, or one
-	 * that takes more than 10 seconds, is not cached, so the next action
+	 * that takes more than 15 seconds, is not cached, so the next action
 	 * tries again. The promise never rejects: on
 	 * failure it resolves to whatever nonce the page still carries (logged-in
 	 * users and older Pro builds get one printed), so the AJAX call is still
@@ -155,7 +155,7 @@ jQuery(window).on("elementor/frontend/init", function () {
 					// Callers wait for this before their own request (a login
 					// form holds its submit), so never wait on a stalled server
 					// for long: fall back to the printed nonce instead.
-					timeout: 10000,
+					timeout: 15000,
 				})
 					.done((response) => {
 						if (response && response.success && response.data && response.data.nonce) {
