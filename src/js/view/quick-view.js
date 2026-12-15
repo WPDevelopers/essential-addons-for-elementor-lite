@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 const QuickView = {
 	
 	quickViewAddMarkup: ($scope, jq) => {
@@ -27,7 +29,7 @@ const QuickView = {
 			.addClass("eael-product-popup-ready")
 			.removeClass("eael-product-modal-removing");
 			popup_view.show();
-			eael.getNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => $.ajax({
 			       url: localize.ajaxurl,
 			       type: "post",
 			       data: {
@@ -136,7 +138,7 @@ const QuickView = {
 				}
 				$this.removeClass("eael-addtocart-added");
 				$this.addClass("eael-addtocart-loading");
-				eael.getNonce().then((eaelNonce) => $.ajax({
+				eaelGetNonce().then((eaelNonce) => $.ajax({
 					       url: localize.ajaxurl,
 					       type: "post",
 					       data: {

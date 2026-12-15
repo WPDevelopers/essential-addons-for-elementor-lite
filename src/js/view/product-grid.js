@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 eael.hooks.addAction("init", "ea", () => {
 	const productGrid = function ($scope, $) {
 		eael.hooks.doAction("quickViewAddMarkup",$scope,$);
@@ -208,7 +210,7 @@ eael.hooks.addAction("init", "ea", () => {
 			// page the first click waits for a fresh token first. (#1073)
 			$(widgetclass).addClass("eael-product-loader");
 
-			eael.getNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {
@@ -237,7 +239,7 @@ eael.hooks.addAction("init", "ea", () => {
 				},
 			}));
 
-			eael.getNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {

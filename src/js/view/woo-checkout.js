@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 var WooCheckout = function ($scope, $) {
    $.blockUI.defaults.overlayCSS.cursor = "default";
 
@@ -18,7 +20,7 @@ var WooCheckout = function ($scope, $) {
                },
             });
 
-         eael.getNonce().then((eaelNonce) => $.ajax({
+         eaelGetNonce().then((eaelNonce) => $.ajax({
             type: "POST",
             url: localize.ajaxurl,
             data: {
@@ -87,7 +89,7 @@ var WooCheckout = function ($scope, $) {
       cart_table.css("opacity", "0.7");
       $(".eael-checkout-cart-qty-input", cart_table).attr("disabled", true);
 
-      eael.getNonce().then((eaelNonce) => $.ajax({
+      eaelGetNonce().then((eaelNonce) => $.ajax({
          type: "POST",
          url: localize.ajaxurl,
          data: {

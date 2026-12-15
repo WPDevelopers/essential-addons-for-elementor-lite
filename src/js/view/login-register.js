@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 eael.hooks.addAction("init", "ea", () => {
     if (eael.elementStatusCheck('eaelLoginRegister')) {
         return false;
@@ -195,14 +197,14 @@ eael.hooks.addAction("init", "ea", () => {
             // time to finish before the form is submitted. A form shown
             // after the token arrived (a popup) gets it at once. (#1073)
             const refreshFormNonces = function () {
-                return eael.getNonce().then(fillFormNonces);
+                return eaelGetNonce().then(fillFormNonces);
             };
 
             if (eael.noncegenerated && localize.nonce) {
                 fillFormNonces(localize.nonce);
             }
 
-            $scope.one('focusin pointerdown touchstart', refreshFormNonces);
+            $scope.one('focusin pointerdown', refreshFormNonces);
 
             // Without Pro AJAX the forms post natively. A visitor whose
             // browser autofilled the form can submit before the token

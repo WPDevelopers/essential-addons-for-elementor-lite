@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 // Slider arrows and pagination are looked up by the class selector the widget prints
 // (".swiper-button-next-<id>" and similar). Accept only a plain class selector here.
 const eaelSliderSelector = (value, fallback) => {
@@ -385,7 +387,7 @@ eael.hooks.addAction("init", "ea", () => {
 				});
 			}
 
-			eael.getNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => $.ajax({
 				url: localize.ajaxurl,
 				type: "post",
 				data: {

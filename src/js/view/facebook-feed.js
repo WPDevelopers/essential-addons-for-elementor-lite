@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 jQuery(window).on("elementor/frontend/init", function () {
     let FacebookFeed = function ($scope, $) {
         if (!isEditMode) {
@@ -27,7 +29,7 @@ jQuery(window).on("elementor/frontend/init", function () {
             $this.addClass("button--loading");
             $LoaderSpan.html(localize.i18n.loading);
 
-            eael.getNonce().then((eaelNonce) => $.ajax({
+            eaelGetNonce().then((eaelNonce) => $.ajax({
                 url: localize.ajaxurl,
                 type: "post",
                 data: {

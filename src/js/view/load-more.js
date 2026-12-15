@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 (function ($) {
 	"use strict";
 
@@ -130,7 +132,7 @@
 			}
 		}
 
-		eael.getNonce().then((eaelNonce) => $.ajax({
+		eaelGetNonce().then((eaelNonce) => $.ajax({
 			url: localize.ajaxurl,
 			type: "post",
 			data: { ...$data, nonce: eaelNonce },
