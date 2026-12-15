@@ -60,23 +60,6 @@ class Migration
 		}
 	}
 
-	/**
-	 * Mark the generated eael-{post_id}.css/js files as out of date.
-	 *
-	 * After a version change they hold the old version's widget code. They
-	 * are not deleted: a page cache can keep serving HTML that links to them
-	 * long after, and a deleted file breaks every widget on those pages until
-	 * the cache is purged. Instead Asset_Builder::has_asset() treats a file
-	 * written before this time as missing, so the next page render rewrites
-	 * it in place, and a cached page keeps loading a file that exists. Also
-	 * called by Pro on a Pro version change. (#1073)
-	 *
-	 * @return void
-	 */
-	public function expire_generated_assets() {
-		update_option( 'eael_generated_assets_expired_at', time() );
-	}
-
     /**
      * Plugin migrator
      *
@@ -87,15 +70,6 @@ class Migration
 		if ( get_option( 'eael_version' ) != EAEL_PLUGIN_VERSION ) {
 			// update plugin version
 			update_option( 'eael_version', EAEL_PLUGIN_VERSION );
-
-			// The generated eael-{post_id}.css/js files hold the old version's
-			// widget code. plugin_upgrade_hook() removes them, but it runs only
-			// for updates made through the WordPress upgrader: not for FTP,
-			// git or Composer deploys. Old code next to the new page markup
-			// breaks, e.g. scripts that read localize.nonce, which logged-out
-			// pages no longer carry. Have them rewritten on the next render.
-			// (#1073)
-			$this->expire_generated_assets();
 		}
 
 		add_action( 'eael_after_clear_cache_files', [ $this, 'reduce_options_data' ] );

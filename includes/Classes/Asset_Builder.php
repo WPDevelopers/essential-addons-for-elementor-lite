@@ -499,13 +499,17 @@ class Asset_Builder {
 	 * - when an older Pro build is active, because its front-end scripts read
 	 *   localize.nonce directly. Pro builds that fetch it on demand return
 	 *   true from 'eael/pro/fetches_nonce_on_demand'.
+	 * - when the generated-asset folder cannot be written to, because its
+	 *   files may still hold an older version's widget code, which reads
+	 *   localize.nonce directly (see has_asset()).
 	 *
 	 * @return bool
 	 */
 	protected function should_print_nonce() {
 		$print = is_user_logged_in()
 			|| $this->is_edit()
-			|| ( defined( 'EAEL_PRO_PLUGIN_VERSION' ) && ! apply_filters( 'eael/pro/fetches_nonce_on_demand', false ) );
+			|| ( defined( 'EAEL_PRO_PLUGIN_VERSION' ) && ! apply_filters( 'eael/pro/fetches_nonce_on_demand', false ) )
+			|| ( file_exists( EAEL_ASSET_PATH ) && ! wp_is_writable( EAEL_ASSET_PATH ) );
 
 		/**
 		 * Filters whether the front-end `localize` object carries a nonce.
@@ -647,12 +651,12 @@ class Asset_Builder {
 			return false;
 		}
 
-		// A file written before the last Lite or Pro version change holds the
-		// old widget code: report it missing so it is rewritten in place.
-		// See Migration::expire_generated_assets(). (#1073)
-		$expired_at = (int) get_option( 'eael_generated_assets_expired_at', 0 );
-
-		return ! ( $expired_at && filemtime( $path ) <= $expired_at );
+		// A file written by another Lite or Pro version holds that version's
+		// widget code: report it missing so it is rewritten in place. If the
+		// folder cannot be written to, keep using it rather than rebuild it
+		// on every request; should_print_nonce() then prints the nonce that
+		// old widget code reads. (#1073)
+		return Elements_Manager::is_current_asset( $path ) || ! wp_is_writable( EAEL_ASSET_PATH );
 	}
 
 	public function load_custom_js( $post_id ) {
