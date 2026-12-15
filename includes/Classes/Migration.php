@@ -65,6 +65,53 @@ class Migration
      *
      * @since 3.0.0
      */
+	/**
+	 * Remove the generated eael-{post_id}.css/js files after a version change.
+	 *
+	 * Runs on the first request that sees the new version, which may be a
+	 * visitor's. On a busy site several requests can see it at once, and the
+	 * folder can hold thousands of files, so only one request clears it: the
+	 * others skip. The lock is a row inserted with INSERT IGNORE, which only
+	 * one request can win; a lock left by a request that died is taken over
+	 * after a minute. Also called by Pro on a Pro version change. (#1073)
+	 *
+	 * @return void
+	 */
+	public function clear_generated_assets() {
+		global $wpdb;
+
+		if ( ! defined( 'EAEL_ASSET_PATH' ) ) {
+			return;
+		}
+
+		$lock = 'eael_clear_generated_assets_lock';
+		$now  = time();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- atomic lock; the options API cannot tell which request inserted the row.
+		$locked = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $lock, $now ) );
+
+		if ( ! $locked ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- read the lock as stored, not from the object cache.
+			$since = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $lock ) );
+
+			if ( $since > $now - MINUTE_IN_SECONDS ) {
+				return;
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- take over a stale lock only if no other request did.
+			$locked = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $now, $lock, $since ) );
+
+			if ( ! $locked ) {
+				return;
+			}
+		}
+
+		$this->empty_dir( EAEL_ASSET_PATH );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- release the lock row inserted above.
+		$wpdb->delete( $wpdb->options, [ 'option_name' => $lock ] );
+	}
+
 	public function migrator() {
 		// set current version to db
 		if ( get_option( 'eael_version' ) != EAEL_PLUGIN_VERSION ) {
@@ -77,7 +124,7 @@ class Migration
 			// git or Composer deploys. Old code next to the new page markup
 			// breaks, e.g. scripts that read localize.nonce, which logged-out
 			// pages no longer carry. (#1073)
-			$this->empty_dir( EAEL_ASSET_PATH );
+			$this->clear_generated_assets();
 		}
 
 		add_action( 'eael_after_clear_cache_files', [ $this, 'reduce_options_data' ] );

@@ -130,8 +130,9 @@ jQuery(window).on("elementor/frontend/init", function () {
 	 * than the nonce's life sends a dead token, so every EA AJAX request on
 	 * it fails. (#1073)
 	 *
-	 * One request serves every caller on the page. A failed request is not
-	 * cached, so the next action tries again. The promise never rejects: on
+	 * One request serves every caller on the page. A failed request, or one
+	 * that takes more than 10 seconds, is not cached, so the next action
+	 * tries again. The promise never rejects: on
 	 * failure it resolves to whatever nonce the page still carries (logged-in
 	 * users and older Pro builds get one printed), so the AJAX call is still
 	 * made and the endpoint answers as it did before.
@@ -151,6 +152,10 @@ jQuery(window).on("elementor/frontend/init", function () {
 					data: {
 						action: "eael_get_token",
 					},
+					// Callers wait for this before their own request (a login
+					// form holds its submit), so never wait on a stalled server
+					// for long: fall back to the printed nonce instead.
+					timeout: 10000,
 				})
 					.done((response) => {
 						if (response && response.success && response.data && response.data.nonce) {
