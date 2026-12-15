@@ -2565,11 +2565,32 @@ class Helper
 	 *
 	 */
 	public static function eael_sanitize_relation( $relation ) {
-		if ( 'OR' === strtoupper( $relation ) ) {
+		if ( is_string( $relation ) && 'OR' === strtoupper( $relation ) ) {
 			return 'OR';
 		} else {
 			return 'AND';
 		}
+	}
+
+	/**
+	 * Normalise a date query array: the 'relation' key at every level becomes 'AND' or 'OR'.
+	 *
+	 * All other keys are left for WP_Date_Query to validate.
+	 *
+	 * @param array $date_query Date query args.
+	 *
+	 * @return array
+	 */
+	public static function eael_sanitize_date_query( $date_query ) {
+		foreach ( $date_query as $key => $value ) {
+			if ( 'relation' === $key ) {
+				$date_query[ $key ] = self::eael_sanitize_relation( $value );
+			} elseif ( is_array( $value ) ) {
+				$date_query[ $key ] = self::eael_sanitize_date_query( $value );
+			}
+		}
+
+		return $date_query;
 	}
 
     /**
