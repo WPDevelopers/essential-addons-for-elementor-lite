@@ -525,6 +525,28 @@ class Asset_Builder {
 
 
 	/**
+	 * Version for a generated eael-{post_id}.css/js file.
+	 *
+	 * The file is rebuilt when Lite or Pro is updated, but its URL stays the
+	 * same, so the version must change too: otherwise a browser or CDN keeps
+	 * serving the old copy. That matters when the scripts and the page's
+	 * `localize` object change together, as with the on-demand nonce (#1073):
+	 * an old copy reads `localize.nonce`, which logged-out pages no longer
+	 * carry.
+	 *
+	 * @return string
+	 */
+	protected function generated_asset_version() {
+		$version = get_post_modified_time() . '-' . EAEL_PLUGIN_VERSION;
+
+		if ( defined( 'EAEL_PRO_PLUGIN_VERSION' ) ) {
+			$version .= '-' . EAEL_PRO_PLUGIN_VERSION;
+		}
+
+		return $version;
+	}
+
+	/**
 	 * enqueue_asset
 	 *
 	 * @param int $post_id
@@ -545,7 +567,7 @@ class Asset_Builder {
 				'eael' . $dynamic_asset_id,
 				$this->safe_url( EAEL_ASSET_URL . '/' . 'eael' . $dynamic_asset_id . '.css' ),
 				[ 'eael-general' ],
-				get_post_modified_time()
+				$this->generated_asset_version()
 			);
 		}
 
@@ -574,7 +596,7 @@ class Asset_Builder {
 				$handle,
 				$this->safe_url( EAEL_ASSET_URL . '/' . 'eael' . $dynamic_asset_id . '.js' ),
 				array_merge( [ 'eael-general' ], $js_handles ),
-				get_post_modified_time(),
+				$this->generated_asset_version(),
 				true
 			);
 
