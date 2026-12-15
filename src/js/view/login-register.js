@@ -200,7 +200,7 @@ eael.hooks.addAction("init", "ea", () => {
             // the server reads) is still posted. If the request fails, the
             // form goes with the nonce it has. (#1073)
             if (!isProAndAjaxEnabled) {
-                $scope.find('form').on('submit', function (e) {
+                $scope.find('form.eael-lr-form').on('submit', function (e) {
                     if (formNonceRefreshed || e.isDefaultPrevented()) {
                         return;
                     }
