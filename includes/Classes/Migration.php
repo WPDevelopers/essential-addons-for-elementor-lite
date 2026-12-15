@@ -70,6 +70,14 @@ class Migration
 		if ( get_option( 'eael_version' ) != EAEL_PLUGIN_VERSION ) {
 			// update plugin version
 			update_option( 'eael_version', EAEL_PLUGIN_VERSION );
+
+			// The generated eael-{post_id}.css/js files hold the old version's
+			// widget code. plugin_upgrade_hook() removes them, but it runs only
+			// for updates made through the WordPress upgrader: not for FTP,
+			// git or Composer deploys. Old code next to the new page markup
+			// breaks, e.g. scripts that read localize.nonce, which logged-out
+			// pages no longer carry. (#1073)
+			$this->empty_dir( EAEL_ASSET_PATH );
 		}
 
 		add_action( 'eael_after_clear_cache_files', [ $this, 'reduce_options_data' ] );
