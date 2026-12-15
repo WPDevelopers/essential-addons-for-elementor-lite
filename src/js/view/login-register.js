@@ -180,13 +180,55 @@ eael.hooks.addAction("init", "ea", () => {
             // the widget rather than on load, so a page view alone costs no
             // admin-ajax request. Typing the credentials gives the request
             // time to finish before the form is submitted. (#1073)
-            $scope.one('focusin pointerdown touchstart', function () {
-                eael.getNonce().then(function (updatedNonce) {
+            let formNonceRefreshed = false;
+            const refreshFormNonces = function () {
+                return eael.getNonce().then(function (updatedNonce) {
                     if (updatedNonce) {
                         $('#eael-login-nonce, #eael-register-nonce, #eael-lostpassword-nonce, #eael-resetpassword-nonce').val(updatedNonce);
+                        formNonceRefreshed = true;
                     }
                 });
-            });
+            };
+
+            $scope.one('focusin pointerdown touchstart', refreshFormNonces);
+
+            // Without Pro AJAX the forms post natively. A visitor whose
+            // browser autofilled the form can submit before the token
+            // request above finishes, sending the expired nonce. Hold that
+            // submit until the token arrives, then submit again with the
+            // same button so its name (eael-login-submit and the like, which
+            // the server reads) is still posted. If the request fails, the
+            // form goes with the nonce it has. (#1073)
+            if (!isProAndAjaxEnabled) {
+                $scope.find('form').on('submit', function (e) {
+                    if (formNonceRefreshed || e.isDefaultPrevented()) {
+                        return;
+                    }
+
+                    e.preventDefault();
+
+                    const form = this;
+                    const submitter = e.originalEvent && e.originalEvent.submitter;
+                    const button = submitter && submitter.name && submitter.form === form
+                        ? submitter
+                        : $(form).find('[type="submit"][name]').get(0);
+
+                    refreshFormNonces().then(function () {
+                        // Never hold the form twice, even if the request failed.
+                        formNonceRefreshed = true;
+
+                        if (button && typeof form.requestSubmit === 'function') {
+                            form.requestSubmit(button);
+                            return;
+                        }
+
+                        if (button) {
+                            $('<input type="hidden">').attr('name', button.name).val(button.value || '').appendTo(form);
+                        }
+                        HTMLFormElement.prototype.submit.call(form);
+                    });
+                });
+            }
 
             if(!isProAndAjaxEnabled){
                 let isRecaptchaVersion3 = false;
