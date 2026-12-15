@@ -40,8 +40,11 @@ create_elementor_page() {
 echo "==> Creating test pages..."
 create_elementor_page "Info Box Test" "info-box-test" "info-box.json"
 
+echo "==> Creating Sticky Video posts..."
+wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-sticky-video.php" --allow-root
+
 echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
-echo "    Pages: /info-box-test/"
+echo "    Pages: /info-box-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/"
