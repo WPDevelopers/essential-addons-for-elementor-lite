@@ -20,7 +20,7 @@ var WooCheckout = function ($scope, $) {
                },
             });
 
-         eaelGetNonce().then((eaelNonce) => $.ajax({
+         eaelGetNonce().then((eaelNonce) => void $.ajax({
             type: "POST",
             url: localize.ajaxurl,
             data: {
@@ -89,7 +89,7 @@ var WooCheckout = function ($scope, $) {
       cart_table.css("opacity", "0.7");
       $(".eael-checkout-cart-qty-input", cart_table).attr("disabled", true);
 
-      eaelGetNonce().then((eaelNonce) => $.ajax({
+      eaelGetNonce().then((eaelNonce) => void $.ajax({
          type: "POST",
          url: localize.ajaxurl,
          data: {

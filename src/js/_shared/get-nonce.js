@@ -9,6 +9,11 @@
  * eael.getNonce(), but its pages still carry the nonce in `localize`, so
  * fall back to it. (#1073)
  *
+ * Callers write `.then((nonce) => void $.ajax(...))`: a failed or aborted
+ * request rejects the jqXHR, and returning it would turn every server error
+ * into an "Uncaught (in promise)" console error. The widget's own error
+ * callback already handles the failure.
+ *
  * @return {Promise<string>} The nonce, or "" if none is available.
  */
 export const eaelGetNonce = () => {

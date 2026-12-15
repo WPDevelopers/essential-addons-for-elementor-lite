@@ -210,7 +210,7 @@ eael.hooks.addAction("init", "ea", () => {
 			// page the first click waits for a fresh token first. (#1073)
 			$(widgetclass).addClass("eael-product-loader");
 
-			eaelGetNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {
@@ -239,7 +239,7 @@ eael.hooks.addAction("init", "ea", () => {
 				},
 			}));
 
-			eaelGetNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {

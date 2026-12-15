@@ -29,7 +29,7 @@ jQuery(window).on("elementor/frontend/init", function () {
             $this.addClass("button--loading");
             $LoaderSpan.html(localize.i18n.loading);
 
-            eaelGetNonce().then((eaelNonce) => $.ajax({
+            eaelGetNonce().then((eaelNonce) => void $.ajax({
                 url: localize.ajaxurl,
                 type: "post",
                 data: {

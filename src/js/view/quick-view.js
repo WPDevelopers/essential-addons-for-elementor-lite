@@ -29,7 +29,7 @@ const QuickView = {
 			.addClass("eael-product-popup-ready")
 			.removeClass("eael-product-modal-removing");
 			popup_view.show();
-			eaelGetNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 			       url: localize.ajaxurl,
 			       type: "post",
 			       data: {
@@ -138,7 +138,7 @@ const QuickView = {
 				}
 				$this.removeClass("eael-addtocart-added");
 				$this.addClass("eael-addtocart-loading");
-				eaelGetNonce().then((eaelNonce) => $.ajax({
+				eaelGetNonce().then((eaelNonce) => void $.ajax({
 					       url: localize.ajaxurl,
 					       type: "post",
 					       data: {

@@ -132,7 +132,7 @@ import { eaelGetNonce } from "../_shared/get-nonce";
 			}
 		}
 
-		eaelGetNonce().then((eaelNonce) => $.ajax({
+		eaelGetNonce().then((eaelNonce) => void $.ajax({
 			url: localize.ajaxurl,
 			type: "post",
 			data: { ...$data, nonce: eaelNonce },

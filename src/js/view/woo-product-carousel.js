@@ -387,7 +387,7 @@ eael.hooks.addAction("init", "ea", () => {
 				});
 			}
 
-			eaelGetNonce().then((eaelNonce) => $.ajax({
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 				url: localize.ajaxurl,
 				type: "post",
 				data: {
