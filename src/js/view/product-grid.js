@@ -199,6 +199,15 @@ eael.hooks.addAction("init", "ea", () => {
 				widgetclass = ".elementor-element-" + widgetid,
 				template_info = navClass.data("template");
 
+			// A page change is already loading: ignore repeat clicks.
+			if ($(widgetclass).hasClass("eael-product-loader")) {
+				return;
+			}
+
+			// Show the loader now, not when the request starts: on a cached
+			// page the first click waits for a fresh token first. (#1073)
+			$(widgetclass).addClass("eael-product-loader");
+
 			eael.getNonce().then((eaelNonce) => $.ajax({
 				url: ajax_url,
 				type: "post",
@@ -211,9 +220,6 @@ eael.hooks.addAction("init", "ea", () => {
 					page_id: pageid,
 					security: eaelNonce,
 					templateInfo: template_info,
-				},
-				beforeSend: function () {
-					$(widgetclass).addClass("eael-product-loader");
 				},
 				success: function (response) {
 					$(widgetclass + " .eael-product-grid .products").html(response);

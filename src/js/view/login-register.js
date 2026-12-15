@@ -3,6 +3,21 @@ eael.hooks.addAction("init", "ea", () => {
         return false;
     }
 
+    // The login forms keep the nonce printed by wp_nonce_field() so they
+    // work without JavaScript, but a cached page can carry an expired one.
+    // Put the fresh token in every form as soon as any code fetches it.
+    // Older Pro reads #eael-login-nonce for Google and Facebook login and
+    // asks for the token on load, so this keeps that working. (#1073)
+    const formNonceSelector = '#eael-login-nonce, #eael-register-nonce, #eael-lostpassword-nonce, #eael-resetpassword-nonce';
+    let formNonceRefreshed = false;
+    const fillFormNonces = function (nonce) {
+        if (nonce) {
+            jQuery(formNonceSelector).val(nonce);
+            formNonceRefreshed = true;
+        }
+    };
+    eael.hooks.addAction("nonce.refreshed", "ea", fillFormNonces);
+
     const EALoginRegister = function ($scope, $) {
 
         const $wrap = $scope.find('.eael-login-registration-wrapper');// cache wrapper
@@ -174,21 +189,18 @@ eael.hooks.addAction("init", "ea", () => {
                 },100);
             }
 
-            // The forms keep the nonce printed by wp_nonce_field() so they work
-            // without JavaScript, but a cached page can carry an expired one.
-            // Swap in a fresh token on the visitor's first interaction with
+            // Fetch a fresh token on the visitor's first interaction with
             // the widget rather than on load, so a page view alone costs no
             // admin-ajax request. Typing the credentials gives the request
-            // time to finish before the form is submitted. (#1073)
-            let formNonceRefreshed = false;
+            // time to finish before the form is submitted. A form shown
+            // after the token arrived (a popup) gets it at once. (#1073)
             const refreshFormNonces = function () {
-                return eael.getNonce().then(function (updatedNonce) {
-                    if (updatedNonce) {
-                        $('#eael-login-nonce, #eael-register-nonce, #eael-lostpassword-nonce, #eael-resetpassword-nonce').val(updatedNonce);
-                        formNonceRefreshed = true;
-                    }
-                });
+                return eael.getNonce().then(fillFormNonces);
             };
+
+            if (eael.noncegenerated && localize.nonce) {
+                fillFormNonces(localize.nonce);
+            }
 
             $scope.one('focusin pointerdown touchstart', refreshFormNonces);
 

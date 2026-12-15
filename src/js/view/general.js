@@ -161,6 +161,10 @@ jQuery(window).on("elementor/frontend/init", function () {
 						if (response && response.success && response.data && response.data.nonce) {
 							localize.nonce = response.data.nonce;
 							eael.noncegenerated = true;
+							// Let code that keeps the token in the page (such
+							// as the login form fields) update it, whoever
+							// asked for it.
+							eael.hooks.doAction("nonce.refreshed", localize.nonce);
 						}
 					})
 					.always(() => {
