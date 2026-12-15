@@ -163,8 +163,14 @@ jQuery(window).on("elementor/frontend/init", function () {
 							eael.noncegenerated = true;
 							// Let code that keeps the token in the page (such
 							// as the login form fields) update it, whoever
-							// asked for it.
-							eael.hooks.doAction("nonce.refreshed", localize.nonce);
+							// asked for it. A listener that throws must not
+							// stop .always() below, or every caller waits
+							// forever.
+							try {
+								eael.hooks.doAction("nonce.refreshed", localize.nonce);
+							} catch (error) {
+								console.error(error);
+							}
 						}
 					})
 					.always(() => {
