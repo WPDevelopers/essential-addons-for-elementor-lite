@@ -328,6 +328,21 @@ class Elements_Manager {
 
 		// write to file
 		$file_path = $this->safe_path( EAEL_ASSET_PATH . DIRECTORY_SEPARATOR . $file_name );
+
+		// An existing file is rewritten after a version change while pages,
+		// cached ones too, may be loading it. Write a temporary file and
+		// rename it over the old one, so a request never reads a half-written
+		// file. (#1073)
+		$temp_path = $file_path . '.' . uniqid( '', true ) . '.tmp';
+
+		if ( false !== file_put_contents( $temp_path, $output ) && @rename( $temp_path, $file_path ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- atomic replace; the WP_Filesystem API has no rename.
+			return;
+		}
+
+		if ( file_exists( $temp_path ) ) {
+			wp_delete_file( $temp_path );
+		}
+
 		file_put_contents( $file_path, $output );
 	}
 

@@ -641,11 +641,18 @@ class Asset_Builder {
 	 * @return bool
 	 */
 	public function has_asset( $post_id, $file = 'css' ) {
-		if ( file_exists( $this->safe_path( EAEL_ASSET_PATH . '/' . 'eael' . ( $post_id ? '-' . $post_id : '' ) . '.' . $file ) ) ) {
-			return true;
+		$path = $this->safe_path( EAEL_ASSET_PATH . '/' . 'eael' . ( $post_id ? '-' . $post_id : '' ) . '.' . $file );
+
+		if ( ! file_exists( $path ) ) {
+			return false;
 		}
 
-		return false;
+		// A file written before the last Lite or Pro version change holds the
+		// old widget code: report it missing so it is rewritten in place.
+		// See Migration::expire_generated_assets(). (#1073)
+		$expired_at = (int) get_option( 'eael_generated_assets_expired_at', 0 );
+
+		return ! ( $expired_at && filemtime( $path ) <= $expired_at );
 	}
 
 	public function load_custom_js( $post_id ) {
