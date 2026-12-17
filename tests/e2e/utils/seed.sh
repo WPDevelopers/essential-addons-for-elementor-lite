@@ -49,9 +49,12 @@ wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo.php" --allow-root
 echo "==> Seeding the WooCommerce catalog and its test pages..."
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo-catalog.php" --allow-root
 
+echo "==> Creating Sticky Video posts..."
+wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-sticky-video.php" --allow-root
+
 echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo-load-more.php" --allow-root
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
-echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/"
+echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/"
