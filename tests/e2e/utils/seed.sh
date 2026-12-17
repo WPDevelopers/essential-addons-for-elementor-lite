@@ -42,6 +42,7 @@ create_elementor_page() {
 echo "==> Creating test pages..."
 create_elementor_page "Info Box Test" "info-box-test" "info-box.json"
 create_elementor_page "Woo Product Grid Test" "woo-product-grid-test" "woo-product-grid.json"
+create_elementor_page "Woo Checkout Test" "woo-checkout-test" "woo-checkout.json"
 
 echo "==> Seeding WooCommerce products..."
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo.php" --allow-root
@@ -57,4 +58,4 @@ wp elementor flush-css --allow-root 2>/dev/null || true
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo-load-more.php" --allow-root
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
-echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/"
+echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-checkout-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/"
