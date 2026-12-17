@@ -3312,7 +3312,9 @@ class GravityForms extends Widget_Base {
             </script>
 
             <?php
-		        gravity_form( $eael_form_id, $eael_form_title, $eael_form_description, $display_inactive = false, $field_values = null, $eael_form_ajax, '', $echo = true );
+		        $form_html = gravity_form( $eael_form_id, $eael_form_title, $eael_form_description, false, null, $eael_form_ajax, '', false );
+		        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Gravity Forms escapes its own markup.
+		        echo Helper::eael_encode_form_shortcode_brackets( $form_html );
 		        ?>
 			</div>
 

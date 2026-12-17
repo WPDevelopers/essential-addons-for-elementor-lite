@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ea0cl001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0cl002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea0cl003",
+            "elType": "widget",
+            "widgetType": "eael-caldera-form",
+            "settings": {
+              "contact_form_list": "__FORM_ID__"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

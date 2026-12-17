@@ -70,7 +70,12 @@ jQuery(window).on("elementor/frontend/init", function () {
 
       PositionStickyPlayer(eaelsvPosition, eaelsvHeight, eaelsvWidth);
 
-      var playerMedia = document.getElementById( "eaelsv-player-" + $scope.data("id") );
+      var playerMedia = eaelsvPlayerMedia( element[0], "eaelsv-player-" + $scope.data("id") );
+
+      if ( ! playerMedia ) {
+        return;
+      }
+
       var playerAbc = new Plyr( playerMedia, eaelsvPlyrOptions( playerMedia ) );
 
       players.push( playerAbc );
@@ -257,9 +262,53 @@ function PlayerPlay(a, b) {
 }
 
 function RunStickyPlayer(elem) {
-  var media = document.getElementById(elem);
+  var wrappers = document.querySelectorAll(
+    ".elementor-widget-eael-sticky-video .eael-sticky-video-player2"
+  );
+  var media = null;
+
+  for (var i = 0; i < wrappers.length && !media; i++) {
+    media = eaelsvPlayerMedia(wrappers[i], elem);
+  }
+
+  if (!media) {
+    return;
+  }
+
   var ovrplyer = new Plyr(media, eaelsvPlyrOptions(media));
   ovrplyer.start();
+}
+
+/**
+ * The media element of a Sticky Video player: the direct child of the player wrapper
+ * that has the given id. The widget renders no text tracks, so the element is returned
+ * without any.
+ */
+function eaelsvPlayerMedia(wrapper, id) {
+  var media = null;
+
+  if (!wrapper || !wrapper.children || !id) {
+    return null;
+  }
+
+  for (var i = 0; i < wrapper.children.length; i++) {
+    if (wrapper.children[i].id === id) {
+      media = wrapper.children[i];
+      break;
+    }
+  }
+
+  if (!media) {
+    return null;
+  }
+
+  var tracks = media.querySelectorAll("track");
+
+  for (var j = 0; j < tracks.length; j++) {
+    tracks[j].parentNode.removeChild(tracks[j]);
+  }
+
+  return media;
 }
 
 /**
