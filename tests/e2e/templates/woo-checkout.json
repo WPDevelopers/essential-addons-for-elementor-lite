@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ea0c0001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0c0002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea0c0003",
+            "elType": "widget",
+            "widgetType": "eael-woo-checkout",
+            "settings": {
+              "ea_woo_checkout_layout": "default",
+              "ea_woo_checkout_table_header_text": "yes",
+              "ea_woo_checkout_table_product_text": "Item's name",
+              "ea_woo_checkout_table_quantity_text": "Qty",
+              "ea_woo_checkout_table_price_text": "Seller's price",
+              "ea_woo_checkout_shop_link": "yes",
+              "ea_woo_checkout_shop_link_text": "Keep shopping"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

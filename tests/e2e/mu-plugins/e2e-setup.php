@@ -31,3 +31,14 @@ add_action( 'rest_api_init', function () {
 		]
 	);
 } );
+
+// Caldera Forms 1.9.7 (no longer maintained) loads its text domain too early. With
+// WP_DEBUG on, the notice is printed ahead of every response and breaks its AJAX JSON.
+add_filter(
+	'doing_it_wrong_trigger_error',
+	function ( $trigger, $function_name ) {
+		return '_load_textdomain_just_in_time' === $function_name ? false : $trigger;
+	},
+	10,
+	2
+);

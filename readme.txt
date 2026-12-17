@@ -1,10 +1,10 @@
 === Essential Addons for Elementor - Popular Elementor Templates & Widgets ===
-Contributors: wpdevteam, Codetic, re_enter_rupok, Asif2BD, priyomukul, rudlinkon, hasandev
+Contributors: wpdevteam, Codetic, re_enter_rupok, Asif2BD, priyomukul, rudlinkon, hasandev, fuadragib
 Tags: elementor, elementor addons, elementor widgets, elementor templates, elementor woocommerce
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 6.8.12
+Stable tag: 6.8.13
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -354,6 +354,13 @@ Nothing below is contacted until you set up the widget or option that uses it.
 * **WPDeveloper** (opt-in usage data, see the FAQ): sent to send.wpinsight.com and essential-addons.com. [Privacy](https://wpdeveloper.com/privacy-policy/).
 
 == Changelog ==
+
+= 6.8.13 - 17/12/2026 =
+
+- Added: EA Dashboard | xSpeed Cache is now listed on the Integrations page
+- Improved: Security Enhancement
+- Fixed: EA Login/Register Form | Grammar in the default registration success message
+- Few minor bug fixes & improvements
 
 = 6.8.12 - 07/12/2026 =
 
@@ -820,6 +827,9 @@ Nothing below is contacted until you set up the widget or option that uses it.
 
 
 == Upgrade Notice ==
+
+= 6.8.13 =
+Important security update for all users. Please update now.
 
 = 6.8.10 =
 Important security update for all users. Please update now.

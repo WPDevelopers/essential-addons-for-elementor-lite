@@ -135,3 +135,29 @@ if ( ! wc_get_product_id_by_sku( 'eael-e2e-grouped' ) ) {
 	$grouped->save();
 	echo '    Created grouped product (ID: ' . $grouped->get_id() . ")\n";
 }
+
+// Woo Checkout specs: one simple, shippable product, and two shipping methods in every
+// location so the checkout shows shipping choices to switch between.
+$slug     = 'e2e-checkout-product';
+$existing = get_page_by_path( $slug, OBJECT, 'product' );
+$product  = $existing ? wc_get_product( $existing->ID ) : new WC_Product_Simple();
+
+$product->set_name( 'E2E Checkout Product' );
+$product->set_slug( $slug );
+$product->set_status( 'publish' );
+$product->set_regular_price( '10' );
+$product->set_virtual( false );
+$product->save();
+
+WP_CLI::log( '    Product: ' . $slug . ' (ID: ' . $product->get_id() . ')' );
+
+// Two methods in the "Locations not covered by your other zones" zone.
+$zone = new WC_Shipping_Zone( 0 );
+if ( count( $zone->get_shipping_methods() ) < 2 ) {
+	foreach ( $zone->get_shipping_methods() as $instance_id => $method ) {
+		$zone->delete_shipping_method( $instance_id );
+	}
+	$zone->add_shipping_method( 'flat_rate' );
+	$zone->add_shipping_method( 'free_shipping' );
+}
+WP_CLI::log( '    Shipping methods: ' . count( $zone->get_shipping_methods() ) );

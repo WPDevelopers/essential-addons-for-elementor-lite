@@ -799,8 +799,10 @@ class WeForms extends Widget_Base
         $settings = $this->get_settings_for_display();
 
         if (!empty($settings['wpuf_contact_form'])) {
+            $form_html = do_shortcode( '[weforms id="' . absint( $settings['wpuf_contact_form'] ) . '" ]' );
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- weForms escapes its own markup.
             echo '<div class="eael-weform-container">
-			' . do_shortcode('[weforms id="' . absint( $settings['wpuf_contact_form'] ) . '" ]') . '
+			' . Helper::eael_encode_form_shortcode_brackets( $form_html ) . '
 		</div>';
         }
     }

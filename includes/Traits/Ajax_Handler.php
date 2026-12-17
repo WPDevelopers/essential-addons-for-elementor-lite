@@ -236,10 +236,6 @@ trait Ajax_Handler {
 			$args['post__not_in'] = array_slice( $args['post__not_in'], 0, 1000 );
 		}
 
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
-
 		if ( empty( $_POST['nonce'] ) ) {
 			$err_msg = __( 'Insecure form submitted without security token', 'essential-addons-for-elementor-lite' );
 			if ( $ajax ) {
@@ -864,10 +860,6 @@ trait Ajax_Handler {
 		// Convert WP_Query args to WC_Product_Query args if needed
 		$wc_args = $this->convert_pagination_args_to_wc_product_query( $args, $settings );
 
-		if ( isset( $wc_args['date_query']['relation'] ) ) {
-			$wc_args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $wc_args['date_query']['relation'] );
-		}
-
 		$paginationNumber = ! empty( $_POST['number'] ) ? absint( $_POST['number'] ) : 1;
 		$paginationLimit  = ! empty( $_POST['limit'] ) ? absint( $_POST['limit'] ) : 10;
 
@@ -985,6 +977,15 @@ trait Ajax_Handler {
 		foreach ( $int_keys as $key ) {
 			if ( isset( $args[ $key ] ) && ! is_array( $args[ $key ] ) && '' !== $args[ $key ] ) {
 				$args[ $key ] = (int) $args[ $key ];
+			}
+		}
+
+		// Date query: every nested level gets an AND/OR relation.
+		if ( isset( $args['date_query'] ) ) {
+			if ( is_array( $args['date_query'] ) ) {
+				$args['date_query'] = HelperClass::eael_sanitize_date_query( $args['date_query'] );
+			} else {
+				unset( $args['date_query'] );
 			}
 		}
 
@@ -1184,10 +1185,6 @@ trait Ajax_Handler {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 		wp_parse_str( $_REQUEST['args'], $args );
 		$args = $this->eael_sanitize_query_args( $args );
-
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
 
 		$paginationNumber          = ! empty( $_POST['number'] ) ? absint( $_POST['number'] ) : 1;
 		$paginationLimit           = ! empty( $_POST['limit'] ) ? absint( $_POST['limit'] ) : 10;
@@ -1455,8 +1452,8 @@ trait Ajax_Handler {
 		check_ajax_referer( 'essential-addons-elementor', 'security' );
 
 		// phpcs:disable
-		$setting       = $_POST['orderReviewData'];
-        $shipping_data = empty ( $_POST['shippingData'] ) ? WC()->session->get('chosen_shipping_methods') : [wc_clean( $_POST['shippingData'] )];
+		$setting       = $this->get_woo_checkout_order_review_settings( isset( $_POST['orderReviewData'] ) ? wp_unslash( $_POST['orderReviewData'] ) : [] );
+        $shipping_data = empty ( $_POST['shippingData'] ) ? WC()->session->get('chosen_shipping_methods') : [wc_clean( wp_unslash( $_POST['shippingData'] ) )];
 		//Mondial Relay plugin integration
 		do_action( 'eael_mondialrelay_order_after_shipping' );
         
@@ -1465,7 +1462,8 @@ trait Ajax_Handler {
         // Required for Avatax (and standard WC) to trigger calculation
 		if ( isset( $_POST['post_data'] ) ) {
 			$_POST['woocommerce_checkout_update_totals'] = 1;
-			do_action( 'woocommerce_checkout_update_order_review', $_POST['post_data'] );
+			// Unslashed, the same way WooCommerce passes it in WC_AJAX::update_order_review().
+			do_action( 'woocommerce_checkout_update_order_review', wp_unslash( $_POST['post_data'] ) );
 		}
         // Force is_checkout() to be true so plugins like Avatax display the correct message
         add_filter( 'woocommerce_is_checkout', '__return_true' );
@@ -1479,6 +1477,53 @@ trait Ajax_Handler {
 				'order_review' => $woo_checkout_update_order_review,
 			)
 		);
+	}
+
+	/**
+	 * Build the order review settings for an AJAX refresh of the Woo Checkout widget.
+	 *
+	 * The widget prints these settings into its `data-checkout` attribute and its script
+	 * posts them back on every refresh. Only those keys are kept, each as a string, and
+	 * the layout must be one the widget offers. Labels keep their markup: the order review
+	 * template escapes them with wp_kses() on output, as it does on page load.
+	 *
+	 * @param mixed $data Unslashed `orderReviewData` request value.
+	 *
+	 * @return array
+	 * @since 6.8.13
+	 */
+	private function get_woo_checkout_order_review_settings( $data ) {
+		$keys = [
+			'ea_woo_checkout_layout',
+			'ea_woo_checkout_table_header_text',
+			'ea_woo_checkout_table_product_text',
+			'ea_woo_checkout_table_quantity_text',
+			'ea_woo_checkout_table_price_text',
+			'ea_woo_checkout_shop_link',
+			'ea_woo_checkout_shop_link_text',
+			'ea_woo_checkout_table_subtotal_text',
+			'ea_woo_checkout_table_shipping_text',
+			'ea_woo_checkout_table_total_text',
+			'ea_woo_checkout_cart_update_enable',
+		];
+
+		$data     = is_array( $data ) ? $data : [];
+		$settings = [];
+		foreach ( $keys as $key ) {
+			$settings[ $key ] = isset( $data[ $key ] ) && is_scalar( $data[ $key ] ) ? (string) $data[ $key ] : '';
+		}
+
+		// Same filter the widget uses to build its layout control.
+		$layouts = apply_filters( 'eael/woo-checkout/layout', [
+			'default'     => '',
+			'multi-steps' => '',
+			'split'       => '',
+		] );
+		if ( ! is_array( $layouts ) || ! array_key_exists( $settings['ea_woo_checkout_layout'], $layouts ) ) {
+			$settings['ea_woo_checkout_layout'] = 'default';
+		}
+
+		return $settings;
 	}
 
 	/**
@@ -1549,10 +1594,6 @@ trait Ajax_Handler {
 		$args                = $this->eael_sanitize_query_args( $args );
 		$args['post_status'] = 'publish';
 		$args['offset']      = $args['offset'] ?? 0;
-
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
 
 		if ( empty( $_POST['nonce'] ) ) {
 			$err_msg = __( 'Insecure form submitted without security token', 'essential-addons-for-elementor-lite' );
