@@ -1150,49 +1150,165 @@ trait Ajax_Handler {
 	 * Product Add to Cart
 	 * added product in cart through ajax
 	 *
+	 * Answers with success when at least one item was added, with an error otherwise.
+	 * Both answers carry the WooCommerce notices of the request as HTML in `notices`.
+	 *
 	 * @access public
-	 * @return void of a html markup with AJAX call.
+	 * @return void Sends a JSON response.
 	 * @since unknown
 	 */
 	public function eael_product_add_to_cart() {
 		check_ajax_referer( 'essential-addons-elementor', 'security' );
 
-		$ajax       = wp_doing_ajax();
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-		$cart_items = isset( $_POST['cart_item_data'] ) ? $_POST['cart_item_data'] : [];
-		$variation  = [];
-		if ( ! empty( $cart_items ) ) {
-			foreach ( $cart_items as $key => $value ) {
-				if ( preg_match( "/^attribute*/", $value['name'] ) ) {
-					$variation[ $value['name'] ] = sanitize_text_field( wp_unslash( $value['value'] ) );
-				}
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			wp_send_json_error();
+		}
+
+		// The add-to-cart form is posted as jQuery's serializeArray(): a list of
+		// [ 'name' => ..., 'value' => ... ] pairs. Only the variation attribute fields are used.
+		$posted_attributes = [];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every entry is type-checked and sanitized below.
+		$cart_items = isset( $_POST['cart_item_data'] ) && is_array( $_POST['cart_item_data'] ) ? wp_unslash( $_POST['cart_item_data'] ) : [];
+		foreach ( $cart_items as $field ) {
+			if ( ! is_array( $field ) || ! isset( $field['name'], $field['value'] ) || ! is_string( $field['name'] ) || ! is_string( $field['value'] ) ) {
+				continue;
+			}
+
+			if ( 0 === strpos( $field['name'], 'attribute_' ) ) {
+				$posted_attributes[ $field['name'] ] = sanitize_text_field( $field['value'] );
 			}
 		}
 
-		if ( isset( $_POST['product_data'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-			foreach ( $_POST['product_data'] as $item ) {
-				$product_id   = isset( $item['product_id'] ) ? sanitize_text_field( wp_unslash( $item['product_id'] ) ) : 0;
-				$variation_id = isset( $item['variation_id'] ) ? sanitize_text_field( wp_unslash( $item['variation_id'] ) ) : 0;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- every entry is type-checked and cast below.
+		$product_data = isset( $_POST['product_data'] ) && is_array( $_POST['product_data'] ) ? $_POST['product_data'] : [];
+		$added        = false;
+		foreach ( $product_data as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
 
-				// SECURITY: normalise the client-supplied quantity the way WooCommerce's own
-				// add-to-cart callers do (wc_stock_amount()), and refuse anything that is not a
-				// positive amount. sanitize_text_field() alone keeps a fractional value such as
-				// "0.01" intact, and WC()->cart->add_to_cart() rejects only quantities <= 0, so
-				// the line would be priced at a fraction of the product price (0.01 => 1%).
-				$quantity = isset( $item['quantity'] ) ? wc_stock_amount( wp_unslash( $item['quantity'] ) ) : 0;
-				if ( ! is_numeric( $quantity ) || $quantity <= 0 ) {
-					continue;
-				}
+			// IDs are integers. Cast them here so this handler and WooCommerce always agree on
+			// whether a variation was requested.
+			$product_id   = isset( $item['product_id'] ) && is_scalar( $item['product_id'] ) ? absint( $item['product_id'] ) : 0;
+			$variation_id = isset( $item['variation_id'] ) && is_scalar( $item['variation_id'] ) ? absint( $item['variation_id'] ) : 0;
 
-				if ( $variation_id ) {
-					WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation );
-				} else {
-					WC()->cart->add_to_cart( $product_id, $quantity );
-				}
+			// SECURITY: normalise the client-supplied quantity the way WooCommerce's own
+			// add-to-cart callers do (wc_stock_amount()), and refuse anything that is not a
+			// positive amount. sanitize_text_field() alone keeps a fractional value such as
+			// "0.01" intact, and WC()->cart->add_to_cart() rejects only quantities <= 0, so
+			// the line would be priced at a fraction of the product price (0.01 => 1%).
+			$quantity = isset( $item['quantity'] ) && is_scalar( $item['quantity'] ) ? wc_stock_amount( wp_unslash( $item['quantity'] ) ) : 0;
+			if ( ! is_numeric( $quantity ) || $quantity <= 0 ) {
+				continue;
+			}
+
+			if ( $variation_id ) {
+				// SECURITY: attribute names are stored with the order, so accept only the ones
+				// the variation's parent product defines. Never pass a posted name through as is.
+				$variation = array_intersect_key( $posted_attributes, $this->eael_get_variation_attribute_keys( $variation_id ) );
+				$cart_key  = $this->eael_validated_add_to_cart( $product_id, $quantity, $variation_id, $variation );
+			} else {
+				$cart_key = $this->eael_validated_add_to_cart( $product_id, $quantity );
+			}
+
+			if ( false !== $cart_key ) {
+				$added = true;
 			}
 		}
-		wp_send_json_success();
+
+		// Send the notices with the answer. Left in the session, they would show up on
+		// whichever page the shopper opens next.
+		$response = [ 'notices' => $this->eael_get_wc_notices_html() ];
+
+		if ( ! $added ) {
+			wp_send_json_error( $response );
+		}
+
+		wp_send_json_success( $response );
+	}
+
+	/**
+	 * Add a product to the cart the way WooCommerce's own add-to-cart requests do.
+	 *
+	 * WC()->cart->add_to_cart() checks stock, purchasability and the variation itself, but it
+	 * does not run the 'woocommerce_add_to_cart_validation' filter: every caller has to. WooCommerce
+	 * and other plugins use that filter to refuse a product (WooCommerce refuses a
+	 * password-protected product there), so never call add_to_cart() for a shopper's request
+	 * without it.
+	 *
+	 * @param int   $product_id   Product ID.
+	 * @param mixed $quantity     Quantity, already normalised by the caller.
+	 * @param int   $variation_id Variation ID, 0 for none.
+	 * @param array $variation    Variation attributes, only used with a variation ID.
+	 *
+	 * @return string|false Cart item key, false when the product was refused. The reason is
+	 *                      queued as a WooCommerce error notice.
+	 * @since 6.8.13
+	 */
+	protected function eael_validated_add_to_cart( $product_id, $quantity, $variation_id = 0, $variation = [] ) {
+		// Same arguments as WooCommerce passes: three for a plain product, five for a variation.
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core filter.
+		if ( $variation_id ) {
+			$passed = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, $quantity, $variation_id, $variation );
+		} else {
+			$passed = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, $quantity );
+		}
+		// phpcs:enable
+
+		if ( ! $passed ) {
+			return false;
+		}
+
+		if ( $variation_id ) {
+			return WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation );
+		}
+
+		return WC()->cart->add_to_cart( $product_id, $quantity );
+	}
+
+	/**
+	 * WooCommerce notices queued so far, as HTML. Printing them also clears them.
+	 *
+	 * @return string
+	 * @since 6.8.13
+	 */
+	protected function eael_get_wc_notices_html() {
+		ob_start();
+		wc_print_notices();
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Variation attribute field names a variation accepts.
+	 *
+	 * Built from the parent product's own attributes, the same way WooCommerce names the
+	 * fields of its add-to-cart form: 'attribute_' . sanitize_title( $attribute_name ).
+	 *
+	 * @param int $variation_id Variation ID.
+	 *
+	 * @return array Field names as keys, empty when the ID is not a variation.
+	 * @since 6.8.13
+	 */
+	protected function eael_get_variation_attribute_keys( $variation_id ) {
+		$keys = [];
+
+		if ( 'product_variation' !== get_post_type( $variation_id ) ) {
+			return $keys;
+		}
+
+		$parent = wc_get_product( wp_get_post_parent_id( $variation_id ) );
+		if ( ! $parent ) {
+			return $keys;
+		}
+
+		foreach ( $parent->get_attributes() as $attribute ) {
+			if ( $attribute instanceof \WC_Product_Attribute && $attribute->get_variation() ) {
+				$keys[ 'attribute_' . sanitize_title( $attribute->get_name() ) ] = true;
+			}
+		}
+
+		return $keys;
 	}
 
 	/**
@@ -1956,8 +2072,8 @@ trait Ajax_Handler {
 			foreach ( $quantities as $child_id => $qty ) {
 				$child_id = absint( $child_id );
 				$qty      = absint( $qty );
-				if ( $child_id > 0 && $qty > 0 ) {
-					WC()->cart->add_to_cart( $child_id, $qty );
+				// A grouped product counts as added when at least one of its children was.
+				if ( $child_id > 0 && $qty > 0 && false !== $this->eael_validated_add_to_cart( $child_id, $qty ) ) {
 					$added = true;
 				}
 			}
@@ -1973,27 +2089,22 @@ trait Ajax_Handler {
 			}
 			// phpcs:enable
 			if ( $variation_id ) {
-				$added = WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $attributes );
+				$added = $this->eael_validated_add_to_cart( $product_id, $quantity, $variation_id, $attributes );
 			}
 		} else {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$quantity = isset( $_POST['quantity'] ) ? absint( $_POST['quantity'] ) : 1;
-			$added    = WC()->cart->add_to_cart( $product_id, $quantity );
+			$added    = $this->eael_validated_add_to_cart( $product_id, $quantity );
 		}
 
 		if ( false === $added ) {
-			ob_start();
-			wc_print_notices();
-			$notices_html = ob_get_clean();
-			wp_send_json_error( [ 'notices' => $notices_html ] );
+			wp_send_json_error( [ 'notices' => $this->eael_get_wc_notices_html() ] );
 		}
 
 		WC()->cart->calculate_totals();
 		$fragments = apply_filters( 'woocommerce_add_to_cart_fragments', [] );
 
-		ob_start();
-		wc_print_notices();
-		$notices_html = ob_get_clean();
+		$notices_html = $this->eael_get_wc_notices_html();
 
 		wp_send_json_success( [
 			'fragments'  => $fragments,
