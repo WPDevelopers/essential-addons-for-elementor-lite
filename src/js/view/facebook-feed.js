@@ -40,6 +40,14 @@ jQuery(window).on("elementor/frontend/init", function () {
                     widget_id: $widget_id,
                 },
                 success: function (response) {
+                    // A rejected request answers with { success: false }.
+                    // Keep the button so the visitor can try again. (#1073)
+                    if (!response || response.success === false) {
+                        $this.removeClass("button--loading");
+                        $LoaderSpan.html($text);
+                        return;
+                    }
+
                     let $html = $(response.html);
 
                     // append items
@@ -61,6 +69,8 @@ jQuery(window).on("elementor/frontend/init", function () {
                     }
                 },
                 error: function () {
+                    $this.removeClass("button--loading");
+                    $LoaderSpan.html($text);
                 }
             }));
         });
