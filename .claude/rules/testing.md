@@ -28,6 +28,7 @@ tests/e2e/
 ├── templates/       # Elementor JSON page templates per widget
 ├── utils/seed.sh    # DB seeding script
 ├── utils/seed-woo.php # WooCommerce products for the Woo specs (run by seed.sh)
+├── utils/seed-woo-catalog.php  # WooCommerce terms, products and pages (run by seed.sh)
 ├── mu-plugins/      # Must-use plugins for test environment
 ├── global-setup.ts  # Playwright global setup
 └── playwright.config.ts
@@ -58,6 +59,8 @@ The password of the protected products is `eael-e2e-password`.
 Look products up by SKU through the Store API (`/wp-json/wc/store/v1/products?sku=...`) instead of hard-coding IDs. `specs/woo-add-to-cart-ajax.spec.ts` is the reference for API-level tests of an AJAX handler, `specs/woo-quick-view.spec.ts` for a browser test on the seeded Product Grid page (`/woo-product-grid-test/`).
 
 A nonce that a widget prints only on a page the specs cannot easily build is served by `mu-plugins/e2e-setup.php` (`/wp-json/eael-e2e/v1/woo-add-to-cart-nonce`).
+
+A page whose widget settings need IDs that only exist after seeding (term IDs, product IDs) cannot be a static template. Put a placeholder in the template JSON and create the page from a PHP seed file that replaces it, the way `utils/seed-woo-catalog.php` does with `__EAEL_E2E_CAT_APPAREL__`.
 
 ## Rule
 

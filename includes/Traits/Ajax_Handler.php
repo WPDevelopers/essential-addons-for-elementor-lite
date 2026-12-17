@@ -1076,7 +1076,10 @@ trait Ajax_Handler {
 			$wc_args['meta_query'] = $args['meta_query'];
 		}
 		if ( isset( $args['tax_query'] ) ) {
-			$wc_args['tax_query'] = $args['tax_query'];
+			$tax_query = $this->eael_group_client_tax_query( $args['tax_query'] );
+			if ( $tax_query ) {
+				$wc_args['tax_query'] = $tax_query;
+			}
 		}
 
 		// Handle meta_key and meta_value
