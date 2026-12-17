@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ea600001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea600002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea600003",
+            "elType": "widget",
+            "widgetType": "eael-post-grid",
+            "settings": {
+              "post_type": "post",
+              "category_ids": [ "__EAEL_E2E_CAT_NOTES__" ],
+              "posts_per_page": 1,
+              "orderby": "date",
+              "order": "desc",
+              "show_load_more": "yes"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

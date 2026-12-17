@@ -48,6 +48,7 @@ wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo.php" --allow-root
 
 echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true
+wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo-load-more.php" --allow-root
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
 echo "    Pages: /info-box-test/ /woo-product-grid-test/"

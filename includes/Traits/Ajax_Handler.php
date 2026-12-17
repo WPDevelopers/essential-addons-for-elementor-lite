@@ -115,6 +115,94 @@ trait Ajax_Handler {
 		return $args;
 	}
 
+	/**
+	 * The top-level product_visibility clauses of a tax_query.
+	 *
+	 * @param mixed $tax_query tax_query of the load-more args.
+	 * @return array List of clauses, empty when there are none.
+	 */
+	protected function eael_product_visibility_clauses( $tax_query ) {
+		$clauses = array();
+
+		if ( ! is_array( $tax_query ) ) {
+			return $clauses;
+		}
+
+		foreach ( $tax_query as $key => $clause ) {
+			if ( 'relation' === $key || ! is_array( $clause ) ) {
+				continue;
+			}
+
+			if ( isset( $clause['taxonomy'] ) && 'product_visibility' === $clause['taxonomy'] ) {
+				$clauses[] = $clause;
+			}
+		}
+
+		return $clauses;
+	}
+
+	/**
+	 * Can these query args return products?
+	 *
+	 * An empty post type counts: WP_Query then derives the post type from the tax_query,
+	 * and a product taxonomy there makes it a product query.
+	 *
+	 * @param array $args WP_Query args.
+	 * @return bool
+	 */
+	protected function eael_load_more_may_list_products( $args ) {
+		if ( ! taxonomy_exists( 'product_visibility' ) ) {
+			return false;
+		}
+
+		if ( empty( $args['post_type'] ) ) {
+			return true;
+		}
+
+		$post_types = array_map( 'strval', (array) $args['post_type'] );
+
+		return in_array( 'product', $post_types, true ) || in_array( 'any', $post_types, true );
+	}
+
+	/**
+	 * Keep a load-more product query inside the catalog.
+	 *
+	 * The tax_query of a load-more request comes from the request: it can be left out, and
+	 * a signed one is rebuilt when a tab is active. So the rule that keeps products out of
+	 * listings is added here, by the server, next to whatever the request holds. It is the
+	 * one WooCommerce applies to its own shop and archive queries (WC_Query::get_tax_query()):
+	 * no product marked "exclude-from-catalog", which covers the "Hidden" and the "Search
+	 * results only" catalog visibility. A widget whose own args are stricter keeps its rule,
+	 * since the request's clauses stay in place as a group under the same AND.
+	 *
+	 * Posts of other types have no product_visibility terms, so for them the clause is
+	 * always true.
+	 *
+	 * @param array $args WP_Query args, ready to run.
+	 * @return array
+	 */
+	protected function eael_keep_load_more_inside_catalog( $args ) {
+		if ( ! $this->eael_load_more_may_list_products( $args ) ) {
+			return $args;
+		}
+
+		$tax_query = $this->eael_group_client_tax_query( isset( $args['tax_query'] ) ? $args['tax_query'] : array() );
+		if ( ! $tax_query ) {
+			$tax_query = array( 'relation' => 'AND' );
+		}
+
+		$tax_query[] = array(
+			'taxonomy' => 'product_visibility',
+			'field'    => 'slug',
+			'terms'    => array( 'exclude-from-catalog' ),
+			'operator' => 'NOT IN',
+		);
+
+		$args['tax_query'] = $tax_query;
+
+		return $args;
+	}
+
 	public function ajax_load_more() {
 		$ajax = wp_doing_ajax();
 		//phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
@@ -206,6 +294,11 @@ trait Ajax_Handler {
 		$args['offset']             = ( isset( $args['offset'] ) ? (int) $args['offset'] : 0 ) + ( ( (int) $page - 1 ) * ( isset( $args['posts_per_page'] ) ? (int) $args['posts_per_page'] : 0 ) );
 
 		if ( isset( $_REQUEST['taxonomy'] ) && isset( $_REQUEST['taxonomy']['taxonomy'] ) && $_REQUEST['taxonomy']['taxonomy'] != 'all' ) {
+			// The tab replaces the widget's category / tag clauses, not its product_visibility
+			// ones (catalog visibility, "Featured Products"). Those stay, so a tab's Load More
+			// lists the same kind of products as the tab itself.
+			$visibility_clauses = $this->eael_product_visibility_clauses( isset( $args['tax_query'] ) ? $args['tax_query'] : array() );
+
 			$args['tax_query'] = [
 				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 				$this->sanitize_taxonomy_data( $_REQUEST['taxonomy'] ),
@@ -213,6 +306,12 @@ trait Ajax_Handler {
 
 			$relation = isset( $settings['relation_cats_tags'] ) ? $settings['relation_cats_tags'] : 'OR';
 			$args['tax_query'] = $this->eael_terms_query_multiple( $args['tax_query'], $relation );
+
+			if ( $visibility_clauses ) {
+				// The tab's clauses go one level down: they can carry an OR relation of their
+				// own, which must not reach the clauses kept next to them.
+				$args['tax_query'] = array_merge( array( 'relation' => 'AND' ), $visibility_clauses, array( $args['tax_query'] ) );
+			}
 		}
 
 		if ( $class == '\Essential_Addons_Elementor\Elements\Post_Grid' ) {
@@ -332,6 +431,10 @@ trait Ajax_Handler {
 			}
 
 			if ( $file_path ) {
+				// Last step before the query, after every branch and filter above has had its
+				// say on $args: products outside the catalog are never listed.
+				$args = $this->eael_keep_load_more_inside_catalog( $args );
+
 				// wp_send_json( $args );
 				$query = new \WP_Query( $args );
 
@@ -886,6 +989,32 @@ trait Ajax_Handler {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Keep a request's tax_query as one group under a top-level AND.
+	 *
+	 * WC_Product_Query adds its own clauses (product type, catalog visibility) to the top
+	 * level of tax_query, next to whatever is already there. The tax_query handled here comes
+	 * from the request, and its top-level `relation` decides how those added clauses combine
+	 * with the rest: with `OR`, a product only has to match one of them, so the added clauses
+	 * stop narrowing the result. Nesting the request's clauses one level down keeps their own
+	 * relation between themselves, while the clauses WooCommerce adds always apply.
+	 *
+	 * @param mixed $tax_query tax_query taken from the request.
+	 * @return array Grouped tax_query, or an empty array when there is nothing usable.
+	 */
+	private function eael_group_client_tax_query( $tax_query ) {
+		// A tax_query that is not an array cannot hold a clause, and WC_Product_Query
+		// appends to it with [], which is a fatal error on a string.
+		if ( ! is_array( $tax_query ) || empty( $tax_query ) ) {
+			return array();
+		}
+
+		return array(
+			'relation' => 'AND',
+			$tax_query,
+		);
 	}
 
 	/**
