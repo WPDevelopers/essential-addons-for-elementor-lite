@@ -6,9 +6,9 @@
 	],
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "512M",
 		"SCRIPT_DEBUG": true,
-		"WP_HTTP_BLOCK_EXTERNAL": true,
-		"WP_MEMORY_LIMIT": "512M"
+		"WP_HTTP_BLOCK_EXTERNAL": true
 	},
 	"testsEnvironment": false,
 	"mappings": {

@@ -7870,7 +7870,7 @@ msgid "Successful Registration"
 msgstr ""
 
 #: ../includes/Elements/Login_Register.php:2500
-msgid "Registration completed successfully, Check your inbox for password if you did not provided while registering."
+msgid "Registration completed successfully. Check your inbox for your password if you did not provide one while registering."
 msgstr ""
 
 #: ../includes/Elements/Login_Register.php:2501
