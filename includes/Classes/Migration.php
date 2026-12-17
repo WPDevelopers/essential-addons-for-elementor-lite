@@ -58,6 +58,21 @@ class Migration
 				$this->empty_dir( EAEL_ASSET_PATH );
 			}
 		}
+
+		// An uploaded zip that replaces Lite or Pro (Plugins > Add New > Upload,
+		// "Replace current with uploaded") reports 'install', not 'update'. It is
+		// often a rollback to a release that does not check the version stamp in
+		// the generated files, so clear them here, while this version still runs.
+		// (#1073)
+		if (
+			isset( $options['action'], $options['type'] )
+			&& $options['action'] === 'install'
+			&& $options['type'] === 'plugin'
+			&& $upgrader_object instanceof \Plugin_Upgrader
+			&& in_array( $upgrader_object->plugin_info(), [ EAEL_PLUGIN_BASENAME, 'essential-addons-elementor/essential_adons_elementor.php' ], true )
+		) {
+			$this->empty_dir( EAEL_ASSET_PATH );
+		}
 	}
 
     /**
