@@ -84,7 +84,6 @@ var WooCheckout = function ($scope, $) {
       let item_quantity = $(this).val();
       let cart_table = $(".ea-checkout-review-order-table", $scope);
       let currentVal = parseFloat(item_quantity);
-      $this = $(this);
 
       cart_table.css("opacity", "0.7");
       $(".eael-checkout-cart-qty-input", cart_table).attr("disabled", true);

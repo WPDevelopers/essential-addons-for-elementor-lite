@@ -289,7 +289,7 @@ eael.hooks.addAction("init", "ea", () => {
 		}
 
 		// Secondary Image Hover functionality
-		let dataSrc = dataSrcHover = srcset = srcsetHover = '';
+		let dataSrc = '', dataSrcHover = '', srcset = '', srcsetHover = '';
 		$(document).on("mouseover", ".eael-product-wrap", function () {
 			var currentDevice = $('body').attr('data-elementor-device-mode');
 			var is_enabled = $scope.find(".products.eael-post-appender").attr('data-ssi-'+currentDevice);
