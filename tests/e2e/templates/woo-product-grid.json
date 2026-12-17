@@ -1,0 +1,28 @@
+[
+  {
+    "id": "ea100001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea100002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea100003",
+            "elType": "widget",
+            "widgetType": "eicon-woocommerce",
+            "settings": {
+              "eael_product_grid_layout": "grid",
+              "eael_product_grid_style_preset": "eael-product-preset-5",
+              "eael_product_grid_quick_view": "yes",
+              "eael_product_grid_products_count": 12
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -10,6 +10,7 @@ if ( !defined( 'ABSPATH' ) ) {
 
 use Essential_Addons_Elementor\Classes\Elements_Manager;
 use Essential_Addons_Elementor\Classes\Helper as HelperClass;
+use Essential_Addons_Elementor\Classes\XSpeed_Setup;
 use PriyoMukul\WPNotice\Notices;
 use PriyoMukul\WPNotice\Utils\CacheBank;
 use PriyoMukul\WPNotice\Utils\NoticeRemover;
@@ -243,6 +244,14 @@ trait Admin {
 						    'title'    => __( 'ThinkRank', 'essential-addons-for-elementor-lite' ),
 						    'desc'     => __( 'AI SEO assistant for WordPress — optimize titles, meta, schema, LLM answers & sitemaps, and track rankings with GA4. Turn the pages you build into pages that rank.', 'essential-addons-for-elementor-lite' ),
 						    'status'   => is_plugin_active( 'thinkrank/thinkrank.php' )
+					    ],
+					    'xs' => [
+						    'slug'     => XSpeed_Setup::SLUG,
+						    'basename' => XSpeed_Setup::BASENAME,
+						    'logo'     => 'images/XS.svg',
+						    'title'    => __( 'xSpeed Cache', 'essential-addons-for-elementor-lite' ),
+						    'desc'     => __( 'Make every page you build load faster. xSpeed handles smart caching, asset optimization & CDN, improving Core Web Vitals without touching your design.', 'essential-addons-for-elementor-lite' ),
+						    'status'   => is_plugin_active( XSpeed_Setup::BASENAME )
 					    ],
 					    'bl' => [
 						    'slug'     => 'betterlinks',
@@ -1864,6 +1873,12 @@ trait Admin {
 			    'el_disabled_elements'    => get_option( 'elementor_disabled_elements', [] ),
 			    'replace_widget_old2new'  => Elements_Manager::replace_widget_name()
 		    ];
+
+		    // xSpeed needs PHP 7.4 / WP 6.0, above EA's own floor. Drop its card
+		    // where the toggle would fail, unless xSpeed is already active.
+		    if ( ! XSpeed_Setup::can_list() ) {
+			    unset( $ea_dashboard['integration_box']['list']['xs'] );
+		    }
 
 		    wp_localize_script( 'eael-admin-dashboard', 'localize', array(
 			    'ajaxurl'            => admin_url( 'admin-ajax.php' ),
