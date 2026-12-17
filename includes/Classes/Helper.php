@@ -1763,6 +1763,52 @@ class Helper
 	}
 
 	/**
+	 * Encode square brackets in a form plugin's rendered markup.
+	 *
+	 * Form widgets print the form plugin's HTML inside Elementor content, and that content
+	 * is filtered through do_shortcode() again later (core's the_content at priority 11, and
+	 * Elementor on templates). Text the form plugin fills into its fields keeps its square
+	 * brackets, so it must not be read as a shortcode there. Browsers decode the entities in
+	 * attribute values and <textarea> text, so fields still show and submit the same value.
+	 *
+	 * Hex entities on purpose: do_shortcode() turns &#91; and &#93; back into brackets
+	 * (unescape_invalid_shortcodes). <script> and <style> bodies are left as they are,
+	 * because entities are not decoded there: encoding them would break inline JS/JSON and
+	 * CSS attribute selectors.
+	 *
+	 * @param string $html Form markup as the form plugin rendered it.
+	 *
+	 * @return string
+	 */
+	public static function eael_encode_form_shortcode_brackets( $html ) {
+		if ( ! is_string( $html ) || false === strpbrk( $html, '[]' ) ) {
+			return $html;
+		}
+
+		$parts = preg_split(
+			'#(<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>)#is',
+			$html,
+			-1,
+			PREG_SPLIT_DELIM_CAPTURE
+		);
+
+		// The regex can only fail on a PCRE limit. Encode everything rather than leave field
+		// text as it is: a broken inline script is visible, a shortcode run is not.
+		if ( false === $parts ) {
+			return str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], $html );
+		}
+
+		// Odd keys are the captured <script> / <style> blocks.
+		foreach ( $parts as $index => $part ) {
+			if ( 0 === $index % 2 ) {
+				$parts[ $index ] = str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], $part );
+			}
+		}
+
+		return implode( '', $parts );
+	}
+
+	/**
      * List of allowed html tag for wp_kses
      *
 	 * eael_allowed_tags
