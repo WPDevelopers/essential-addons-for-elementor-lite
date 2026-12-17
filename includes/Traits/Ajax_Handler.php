@@ -236,10 +236,6 @@ trait Ajax_Handler {
 			$args['post__not_in'] = array_slice( $args['post__not_in'], 0, 1000 );
 		}
 
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
-
 		if ( empty( $_POST['nonce'] ) ) {
 			$err_msg = __( 'Insecure form submitted without security token', 'essential-addons-for-elementor-lite' );
 			if ( $ajax ) {
@@ -864,10 +860,6 @@ trait Ajax_Handler {
 		// Convert WP_Query args to WC_Product_Query args if needed
 		$wc_args = $this->convert_pagination_args_to_wc_product_query( $args, $settings );
 
-		if ( isset( $wc_args['date_query']['relation'] ) ) {
-			$wc_args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $wc_args['date_query']['relation'] );
-		}
-
 		$paginationNumber = ! empty( $_POST['number'] ) ? absint( $_POST['number'] ) : 1;
 		$paginationLimit  = ! empty( $_POST['limit'] ) ? absint( $_POST['limit'] ) : 10;
 
@@ -985,6 +977,15 @@ trait Ajax_Handler {
 		foreach ( $int_keys as $key ) {
 			if ( isset( $args[ $key ] ) && ! is_array( $args[ $key ] ) && '' !== $args[ $key ] ) {
 				$args[ $key ] = (int) $args[ $key ];
+			}
+		}
+
+		// Date query: every nested level gets an AND/OR relation.
+		if ( isset( $args['date_query'] ) ) {
+			if ( is_array( $args['date_query'] ) ) {
+				$args['date_query'] = HelperClass::eael_sanitize_date_query( $args['date_query'] );
+			} else {
+				unset( $args['date_query'] );
 			}
 		}
 
@@ -1184,10 +1185,6 @@ trait Ajax_Handler {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 		wp_parse_str( $_REQUEST['args'], $args );
 		$args = $this->eael_sanitize_query_args( $args );
-
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
 
 		$paginationNumber          = ! empty( $_POST['number'] ) ? absint( $_POST['number'] ) : 1;
 		$paginationLimit           = ! empty( $_POST['limit'] ) ? absint( $_POST['limit'] ) : 10;
@@ -1549,10 +1546,6 @@ trait Ajax_Handler {
 		$args                = $this->eael_sanitize_query_args( $args );
 		$args['post_status'] = 'publish';
 		$args['offset']      = $args['offset'] ?? 0;
-
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
 
 		if ( empty( $_POST['nonce'] ) ) {
 			$err_msg = __( 'Insecure form submitted without security token', 'essential-addons-for-elementor-lite' );
