@@ -1,7 +1,7 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 (function ($) {
 	"use strict";
-
-	eael.getToken();
 
 	$(document).on("click", ".eael-load-more-button", function (e) {
 		e.preventDefault();
@@ -12,7 +12,6 @@
 			$text = $LoaderSpan.html(),
 			$widget_id = $this.data("widget"),
 			$page_id = $this.data("page-id"),
-			$nonce = localize.nonce,
 			$scope = $(".elementor-element-" + $widget_id),
 			$class = $this.data("class"),
 			$args = $this.data("args"),
@@ -38,7 +37,6 @@
 			page: $page,
 			page_id: $page_id,
 			widget_id: $widget_id,
-			nonce: $nonce,
 			template_info: $template_info,
 		};
 
@@ -134,11 +132,26 @@
 			}
 		}
 
-		$.ajax({
+		// Put the button back so the visitor can try again. The next click
+		// asks for a new token if this one failed. (#1073)
+		const resetButton = () => {
+			$this.removeAttr("disabled").removeClass("button--loading");
+			$LoaderSpan.html($text);
+		};
+
+		eaelGetNonce().then((eaelNonce) => void $.ajax({
 			url: localize.ajaxurl,
 			type: "post",
-			data: $data,
+			data: { ...$data, nonce: eaelNonce },
 			success: function (response) {
+				// A rejected request (missing or expired token, bad page ID)
+				// answers with JSON, not markup.
+				if (response && typeof response === "object" && response.success === false) {
+					console.log(response);
+					resetButton();
+					return;
+				}
+
 				var $content = $(response);
 				$this.removeAttr('disabled');
 
@@ -255,8 +268,9 @@
 			},
 			error: function (response) {
 				console.log(response);
+				resetButton();
 			},
-		});
+		}));
 	});
 
 	$(window).on('scroll', function(){

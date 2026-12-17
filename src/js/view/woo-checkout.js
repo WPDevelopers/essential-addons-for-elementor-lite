@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 var WooCheckout = function ($scope, $) {
    $.blockUI.defaults.overlayCSS.cursor = "default";
 
@@ -18,12 +20,12 @@ var WooCheckout = function ($scope, $) {
                },
             });
 
-         $.ajax({
+         eaelGetNonce().then((eaelNonce) => void $.ajax({
             type: "POST",
             url: localize.ajaxurl,
             data: {
                action: "woo_checkout_update_order_review",
-               security: localize.nonce,
+               security: eaelNonce,
                orderReviewData: wooCheckout.data("checkout"),
                shippingData: $(
                   ".ea-woo-checkout-order-review #shipping_method input:checked",
@@ -40,7 +42,7 @@ var WooCheckout = function ($scope, $) {
                      .unblock();
                }, 100000);
             },
-         });
+         }));
       }, 200);
    }
 
@@ -82,17 +84,16 @@ var WooCheckout = function ($scope, $) {
       let item_quantity = $(this).val();
       let cart_table = $(".ea-checkout-review-order-table", $scope);
       let currentVal = parseFloat(item_quantity);
-      $this = $(this);
 
       cart_table.css("opacity", "0.7");
       $(".eael-checkout-cart-qty-input", cart_table).attr("disabled", true);
 
-      $.ajax({
+      eaelGetNonce().then((eaelNonce) => void $.ajax({
          type: "POST",
          url: localize.ajaxurl,
          data: {
             action: "eael_checkout_cart_qty_update",
-            nonce: localize.nonce,
+            nonce: eaelNonce,
             cart_item_key: cart_item_key,
             quantity: currentVal,
          },
@@ -101,7 +102,7 @@ var WooCheckout = function ($scope, $) {
                $(document.body).trigger("update_checkout");
             }
          },
-      });
+      }));
    }
 
    $(document).on(

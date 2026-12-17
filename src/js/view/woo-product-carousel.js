@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 // Slider arrows and pagination are looked up by the class selector the widget prints
 // (".swiper-button-next-<id>" and similar). Accept only a plain class selector here.
 const eaelSliderSelector = (value, fallback) => {
@@ -155,7 +157,9 @@ eael.hooks.addAction("init", "ea", () => {
 						if (breakpoint.is_enabled) {
 							let _items = $wooProductCarousel.data("items-" + device),
 								_slideItems = $wooProductCarousel.data("slide-items-" + device),
-								_margin = $wooProductCarousel.data("margin-" + device);
+								_margin = $wooProductCarousel.data("margin-" + device),
+								$itemsPerView,
+								$slidePerGroup;
 							$margin = _margin !== undefined ? _margin : device === "desktop" ? $margin : 10;
 							$itemsPerView =
 								_items !== undefined && _items !== "" ? _items : device === "desktop" ? $items : 3;
@@ -385,13 +389,13 @@ eael.hooks.addAction("init", "ea", () => {
 				});
 			}
 
-			$.ajax({
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 				url: localize.ajaxurl,
 				type: "post",
 				data: {
 					action: "eael_product_add_to_cart",
 					product_data: product_data,
-					security: localize.nonce,
+					security: eaelNonce,
 					cart_item_data: $form.serializeArray(),
 				},
 				success: function (response) {
@@ -403,7 +407,7 @@ eael.hooks.addAction("init", "ea", () => {
 				error: function () {
 					$button.removeClass("loading");
 				},
-			});
+			}));
 		});
 
 		// Sync Buy Now button disabled state with Add to Cart for variable products

@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 const QuickView = {
 	
 	quickViewAddMarkup: ($scope, jq) => {
@@ -27,13 +29,13 @@ const QuickView = {
 			.addClass("eael-product-popup-ready")
 			.removeClass("eael-product-modal-removing");
 			popup_view.show();
-			$.ajax({
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 			       url: localize.ajaxurl,
 			       type: "post",
 			       data: {
 				       action: "eael_product_quickview_popup",
 				       ...quickview_setting,
-				       security: localize.nonce
+				       security: eaelNonce
 			       },
 			       success: function (response) {
 				       if (response.success) {
@@ -65,7 +67,7 @@ const QuickView = {
 						   }, 1500);
 				       }
 			       },
-		       });
+		       }));
 		});
 	},
 	closePopup: ($scope, jq) => {
@@ -136,12 +138,12 @@ const QuickView = {
 				}
 				$this.removeClass("eael-addtocart-added");
 				$this.addClass("eael-addtocart-loading");
-				$.ajax({
+				eaelGetNonce().then((eaelNonce) => void $.ajax({
 					       url: localize.ajaxurl,
 					       type: "post",
 					       data: {
 						       action: "eael_product_add_to_cart",
-						       security: localize.nonce,
+						       security: eaelNonce,
 						       product_data: product_data,
 						       cart_item_data: form.serializeArray(),
 					       },
@@ -156,7 +158,7 @@ const QuickView = {
 							       }
 						       }
 					       },
-				       });
+				       }));
 			}
 		);
 	},

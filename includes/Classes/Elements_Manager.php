@@ -307,6 +307,38 @@ class Elements_Manager {
 	}
 
 	/**
+	 * First line of every generated eael-{post_id}.css/js file.
+	 *
+	 * It names the Lite and Pro versions that wrote the file. A file whose
+	 * first line differs was written by another version and holds that
+	 * version's widget code, so Asset_Builder::has_asset() has it rewritten.
+	 * This covers every way a version changes (WordPress updater, FTP, git
+	 * or Composer deploy, rollback) and leaves the file in place meanwhile,
+	 * because a page cache can keep serving HTML that links to it. (#1073)
+	 *
+	 * @return string
+	 */
+	public static function asset_stamp() {
+		$version = EAEL_PLUGIN_VERSION . ( defined( 'EAEL_PRO_PLUGIN_VERSION' ) ? '-' . EAEL_PRO_PLUGIN_VERSION : '' );
+
+		return '/* eael-assets ' . $version . " */\n";
+	}
+
+	/**
+	 * Whether a generated file was written by the running Lite and Pro versions.
+	 *
+	 * @param string $path Full path of the file.
+	 *
+	 * @return bool
+	 */
+	public static function is_current_asset( $path ) {
+		$stamp = self::asset_stamp();
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.PHP.NoSilencedErrors.Discouraged -- reads the first line of a local file; it may be removed by another request meanwhile.
+		return @file_get_contents( $path, false, null, 0, strlen( $stamp ) ) === $stamp;
+	}
+
+	/**
 	 * generate_script
 	 * create js/css file as per widget loaded in page
 	 * @param int $post_id
@@ -324,10 +356,39 @@ class Elements_Manager {
 		$file_name = 'eael' . ( $post_id ? '-' . $post_id : '' ) . '.' . $ext;
 
 		// output asset string
-		$output = $this->generate_strings( $elements, $context, $ext );
+		$output = self::asset_stamp() . $this->generate_strings( $elements, $context, $ext );
 
 		// write to file
 		$file_path = $this->safe_path( EAEL_ASSET_PATH . DIRECTORY_SEPARATOR . $file_name );
+
+		// An existing file is rewritten after a version change while pages,
+		// cached ones too, may be loading it. Write a temporary file and
+		// rename it over the old one, so a request never reads a half-written
+		// file. (#1073)
+		$temp_path = $file_path . '.' . uniqid( '', true ) . '.tmp';
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPress.PHP.NoSilencedErrors.Discouraged -- a failure is handled below.
+		if ( false === @file_put_contents( $temp_path, $output ) ) {
+			if ( file_exists( $temp_path ) ) {
+				wp_delete_file( $temp_path );
+			}
+
+			// The folder cannot be written to or the disk is full. Keep an
+			// existing file rather than truncate it with a direct write.
+			if ( ! file_exists( $file_path ) ) {
+				file_put_contents( $file_path, $output );
+			}
+
+			return;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- atomic replace; the WP_Filesystem API has no rename.
+		if ( @rename( $temp_path, $file_path ) ) {
+			return;
+		}
+
+		// Rename can fail on Windows while the old file is open.
+		wp_delete_file( $temp_path );
 		file_put_contents( $file_path, $output );
 	}
 
