@@ -96,10 +96,11 @@ var WooCheckout = function ($scope, $) {
             cart_item_key: cart_item_key,
             quantity: currentVal,
          },
-         success: function (response) {
-            if (response.success) {
-               $(document.body).trigger("update_checkout");
-            }
+         // Refresh the order review from the cart whatever the result. On a
+         // failed update (item gone, network error) this also re-enables the
+         // quantity inputs, which stayed disabled before. (#1075)
+         complete: function () {
+            $(document.body).trigger("update_checkout");
          },
       });
    }

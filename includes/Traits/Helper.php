@@ -336,6 +336,18 @@ trait Helper
 
         $cart_item_key = !empty( $_POST['cart_item_key'] ) ? sanitize_text_field( wp_unslash( $_POST['cart_item_key'] ) ) : '';
 		$cart_item = WC()->cart->get_cart_item( $cart_item_key );
+
+		// The item can be gone by the time the shopper changes its quantity:
+		// removed in another tab, or the cart session expired. Without it,
+		// get_product_subtotal() below receives null and WooCommerce fatals. (#1075)
+		if ( empty( $cart_item ) || empty( $cart_item['data'] ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'This item is no longer in your cart.', 'essential-addons-for-elementor-lite' ),
+				)
+			);
+		}
+
 		$cart_item_quantity = !empty( $_POST['quantity']) ? absint( wp_unslash( $_POST['quantity'] ) ) :0;
 		$cart_item_quantity = apply_filters( 'woocommerce_stock_amount_cart_item', 
 		apply_filters( 'woocommerce_stock_amount', 
