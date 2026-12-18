@@ -13,7 +13,7 @@ wp plugin activate woocommerce --allow-root 2>/dev/null || true
 
 # Form plugins for the form-integration specs. Gravity Forms is commercial: it is only
 # activated when a local copy is mapped in (e.g. through .wp-env.override.json).
-for FORM_PLUGIN in contact-form-7 weforms caldera-forms gravityforms; do
+for FORM_PLUGIN in contact-form-7 weforms caldera-forms wpforms-lite fluentform ninja-forms gravityforms; do
     if wp plugin is-installed "$FORM_PLUGIN" --allow-root 2>/dev/null; then
         wp plugin activate "$FORM_PLUGIN" --allow-root >/dev/null 2>&1 || true
     fi
@@ -69,4 +69,4 @@ wp elementor flush-css --allow-root 2>/dev/null || true
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo-load-more.php" --allow-root
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
-echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-checkout-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/ /contact-form-7-test/ /weforms-test/ /caldera-form-test/ (+ /gravity-form-test/ when installed)"
+echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-checkout-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/ /contact-form-7-test/ /weforms-test/ /caldera-form-test/ /wpforms-test/ /fluent-form-test/ /ninja-form-test/ (+ /gravity-form-test/ when installed)"

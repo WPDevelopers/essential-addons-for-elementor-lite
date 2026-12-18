@@ -1772,18 +1772,24 @@ class Helper
 	 * attribute values and <textarea> text, so fields still show and submit the same value.
 	 *
 	 * Hex entities on purpose: do_shortcode() turns &#91; and &#93; back into brackets
-	 * (unescape_invalid_shortcodes). <script> and <style> bodies are left as they are,
-	 * because entities are not decoded there: encoding them would break inline JS/JSON and
-	 * CSS attribute selectors.
+	 * (unescape_invalid_shortcodes), so decimal ones already in the markup are rewritten too.
+	 *
+	 * <script> and <style> bodies are not HTML: entities are not decoded there, and their
+	 * own brackets (JS arrays, JSON, CSS attribute selectors) must stay. Only a "[" that
+	 * opens a registered shortcode tag is escaped there, in that language's own syntax.
+	 * See eael_encode_embedded_shortcode_brackets().
 	 *
 	 * @param string $html Form markup as the form plugin rendered it.
 	 *
 	 * @return string
 	 */
 	public static function eael_encode_form_shortcode_brackets( $html ) {
-		if ( ! is_string( $html ) || false === strpbrk( $html, '[]' ) ) {
+		if ( ! is_string( $html ) || ( false === strpbrk( $html, '[]' ) && false === strpos( $html, '&#9' ) ) ) {
 			return $html;
 		}
+
+		$html_search  = [ '[', ']', '&#91;', '&#93;' ];
+		$html_replace = [ '&#x5B;', '&#x5D;', '&#x5B;', '&#x5D;' ];
 
 		$parts = preg_split(
 			'#(<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>)#is',
@@ -1795,17 +1801,79 @@ class Helper
 		// The regex can only fail on a PCRE limit. Encode everything rather than leave field
 		// text as it is: a broken inline script is visible, a shortcode run is not.
 		if ( false === $parts ) {
-			return str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], $html );
+			return str_replace( $html_search, $html_replace, $html );
 		}
 
 		// Odd keys are the captured <script> / <style> blocks.
 		foreach ( $parts as $index => $part ) {
-			if ( 0 === $index % 2 ) {
-				$parts[ $index ] = str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], $part );
-			}
+			$parts[ $index ] = 0 === $index % 2
+				? str_replace( $html_search, $html_replace, $part )
+				: self::eael_encode_embedded_shortcode_brackets( $part );
 		}
 
 		return implode( '', $parts );
+	}
+
+	/**
+	 * Escape the "[" of registered shortcode tags inside one <script> or <style> block.
+	 *
+	 * do_shortcode() does not skip these blocks, but every other "[" in them is code: only a
+	 * "[" followed by a registered tag (or "[[tag", as do_shortcode() reads it) is changed.
+	 *
+	 * - JavaScript and JSON scripts: \u005B, which a string literal reads as "[".
+	 * - Other script types (HTML templates such as text/template): &#x5B;, as in markup.
+	 * - <style>: \5B followed by the space that ends a CSS escape.
+	 *
+	 * @param string $block A whole <script …>…</script> or <style …>…</style> block.
+	 *
+	 * @return string
+	 */
+	private static function eael_encode_embedded_shortcode_brackets( $block ) {
+		global $shortcode_tags;
+
+		if ( false === strpos( $block, '[' ) || empty( $shortcode_tags ) || ! is_array( $shortcode_tags ) ) {
+			return $block;
+		}
+
+		if ( ! preg_match( '#^(<(script|style)\b[^>]*>)(.*)(</\2\s*>)$#is', $block, $match ) ) {
+			return $block;
+		}
+
+		list( , $open_tag, $element, $body, $close_tag ) = $match;
+
+		if ( 'style' === strtolower( $element ) ) {
+			$replacement = '\\5B ';
+		} else {
+			$type = preg_match( '#\btype\s*=\s*(["\']?)([^"\'\s>]*)\1#i', $open_tag, $type_match ) ? strtolower( $type_match[2] ) : '';
+			$is_script = '' === $type || 'module' === $type
+				|| preg_match( '#^(?:text|application)/(?:x-)?(?:javascript|ecmascript|json|ld\+json)$#', $type );
+
+			$replacement = $is_script ? '\\u005B' : '&#x5B;';
+		}
+
+		$tags    = implode(
+			'|',
+			array_map(
+				function ( $tag ) {
+					return preg_quote( $tag, '/' );
+				},
+				array_keys( $shortcode_tags )
+			)
+		);
+		$encoded = preg_replace_callback(
+			'/\[(?=\[?(?:' . $tags . ')(?![\w-]))/',
+			function () use ( $replacement ) {
+				return $replacement;
+			},
+			$body
+		);
+
+		// PCRE limit: escape every "[" in the block, as the caller does for markup.
+		if ( null === $encoded ) {
+			$encoded = str_replace( '[', $replacement, $body );
+		}
+
+		return $open_tag . $encoded . $close_tag;
 	}
 
 	/**

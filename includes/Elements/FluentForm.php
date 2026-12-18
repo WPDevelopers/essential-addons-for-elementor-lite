@@ -2306,7 +2306,10 @@ class FluentForm extends Widget_Base
                 </div>
             <?php } ?>
 
-            <?php echo do_shortcode( shortcode_unautop( $shortcode ) ); ?>
+            <?php
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- form plugin markup.
+            echo Helper::eael_encode_form_shortcode_brackets( do_shortcode( shortcode_unautop( $shortcode ) ) );
+            ?>
         </div>
 
         <?php

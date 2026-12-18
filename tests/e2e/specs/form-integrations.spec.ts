@@ -2,7 +2,8 @@
  * Form integration widgets — field text and submission
  *
  * Covers the EA widgets that print a form plugin's server-rendered markup:
- * Contact Form 7, weForms, Caldera Forms and Gravity Forms.
+ * Contact Form 7, weForms, Caldera Forms, Gravity Forms, WPForms, Fluent Forms
+ * and Ninja Forms.
  *
  * - Text a form re-fills into its fields (after a failed no-JS submit, or from a
  *   query parameter) shows as typed, and bracket text in it stays plain text:
@@ -12,6 +13,11 @@
  *
  * Pages are seeded by tests/e2e/utils/seed-forms.php. A plugin that is not
  * installed has no page, and its tests are skipped.
+ *
+ * .wp-env.json pins WPForms 1.9.6 and Fluent Forms 6.2.17: later versions encode
+ * brackets in filled-in values themselves, which would hide the widget's own encoding.
+ * Ninja Forms keeps its field values in an inline script, so its tests also cover
+ * bracket text inside <script>.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
@@ -221,5 +227,89 @@ test.describe( 'Gravity Forms widget', () => {
 		await expect( page.locator( '.gform_confirmation_message' ) ).toBeVisible();
 		await expectProbeNotRendered( page );
 		expect( errors ).toEqual( [] );
+	} );
+} );
+
+test.describe( 'WPForms widget', () => {
+	const PATH = '/wpforms-test/';
+
+	test.describe( 'without JavaScript', () => {
+		test.use( { javaScriptEnabled: false } );
+
+		test( 're-filled fields show bracket text as typed', async ( { page } ) => {
+			await openOrSkip( page, PATH );
+			const form = page.locator( '.eael-wpforms form' );
+
+			await form.locator( 'input[name="wpforms[fields][1]"]' ).fill( PROBE );
+			await form.locator( 'input[name="wpforms[fields][3]"]' ).fill( SERVER_INVALID_EMAIL );
+			await form.locator( 'textarea[name="wpforms[fields][2]"]' ).fill( PROBE );
+			await submitWithoutJs( page, form.locator( 'input[name="wpforms[fields][1]"]' ) );
+
+			await expectProbeNotRendered( page );
+			await expect( form.locator( 'input[name="wpforms[fields][1]"]' ) ).toHaveValue( PROBE );
+			await expect( form.locator( 'textarea[name="wpforms[fields][2]"]' ) ).toHaveValue( PROBE );
+		} );
+	} );
+
+	test( 'renders with JavaScript and no page errors', async ( { page } ) => {
+		const errors = collectPageErrors( page );
+		await openOrSkip( page, PATH );
+
+		await expect( page.locator( '.eael-wpforms form input[name="wpforms[fields][1]"]' ) ).toBeVisible();
+		await expectProbeNotRendered( page );
+		expect( errors ).toEqual( [] );
+	} );
+} );
+
+test.describe( 'Fluent Forms widget', () => {
+	const PATH = '/fluent-form-test/';
+
+	test.describe( 'without JavaScript', () => {
+		test.use( { javaScriptEnabled: false } );
+
+		test( 'fields filled from a query parameter show bracket text as typed', async ( { page } ) => {
+			await openOrSkip( page, `${ PATH }?eael_e2e_msg=${ encodeURIComponent( PROBE ) }` );
+			const form = page.locator( '.eael-fluent-form-wrapper form' );
+
+			await expectProbeNotRendered( page );
+			await expect( form.locator( 'input[name="eael_name"]' ) ).toHaveValue( PROBE );
+			await expect( form.locator( 'textarea[name="eael_message"]' ) ).toHaveValue( PROBE );
+			await expect( form.locator( 'input[name="eael_hidden"]' ) ).toHaveValue( PROBE );
+		} );
+	} );
+
+	test( 'renders with JavaScript and no page errors', async ( { page } ) => {
+		const errors = collectPageErrors( page );
+		await openOrSkip( page, `${ PATH }?eael_e2e_msg=${ encodeURIComponent( PROBE ) }` );
+
+		await expect( page.locator( '.eael-fluent-form-wrapper textarea[name="eael_message"]' ) ).toHaveValue( PROBE );
+		await expectProbeNotRendered( page );
+		expect( errors ).toEqual( [] );
+	} );
+} );
+
+test.describe( 'Ninja Forms widget', () => {
+	const PATH = '/ninja-form-test/';
+
+	test( 'fields filled from a query parameter show bracket text as typed', async ( { page } ) => {
+		const errors = collectPageErrors( page );
+		await openOrSkip( page, `${ PATH }?eael_e2e_msg=${ encodeURIComponent( PROBE ) }` );
+		const form = page.locator( '.eael-ninja-form form' );
+
+		// Ninja Forms builds the fields in the browser from the inline form data.
+		await expect( form.locator( 'input.ninja-forms-field[type="text"]' ) ).toHaveValue( PROBE );
+		await expect( form.locator( 'textarea.ninja-forms-field' ) ).toHaveValue( PROBE );
+		await expectProbeNotRendered( page );
+		expect( errors ).toEqual( [] );
+	} );
+
+	test.describe( 'without JavaScript', () => {
+		test.use( { javaScriptEnabled: false } );
+
+		test( 'inline form data keeps bracket text as typed', async ( { page } ) => {
+			await openOrSkip( page, `${ PATH }?eael_e2e_msg=${ encodeURIComponent( PROBE ) }` );
+
+			await expectProbeNotRendered( page );
+		} );
 	} );
 } );
