@@ -1808,7 +1808,7 @@ class Helper
 		foreach ( $parts as $index => $part ) {
 			$parts[ $index ] = 0 === $index % 2
 				? str_replace( $html_search, $html_replace, $part )
-				: self::eael_encode_embedded_shortcode_brackets( $part );
+				: self::eael_encode_embedded_shortcode_brackets( $part, $html_search, $html_replace );
 		}
 
 		return implode( '', $parts );
@@ -1824,19 +1824,20 @@ class Helper
 	 * - Other script types (HTML templates such as text/template): &#x5B;, as in markup.
 	 * - <style>: \5B followed by the space that ends a CSS escape.
 	 *
-	 * @param string $block A whole <script …>…</script> or <style …>…</style> block.
+	 * Attribute values in the opening tag are HTML, so they are encoded as markup.
+	 *
+	 * @param string   $block        A whole <script …>…</script> or <style …>…</style> block.
+	 * @param string[] $html_search  Markup search list from the caller.
+	 * @param string[] $html_replace Markup replacement list from the caller.
 	 *
 	 * @return string
 	 */
-	private static function eael_encode_embedded_shortcode_brackets( $block ) {
+	private static function eael_encode_embedded_shortcode_brackets( $block, $html_search, $html_replace ) {
 		global $shortcode_tags;
 
-		if ( false === strpos( $block, '[' ) || empty( $shortcode_tags ) || ! is_array( $shortcode_tags ) ) {
-			return $block;
-		}
-
+		// Only on a PCRE limit: encode everything, as the caller does.
 		if ( ! preg_match( '#^(<(script|style)\b[^>]*>)(.*)(</\2\s*>)$#is', $block, $match ) ) {
-			return $block;
+			return str_replace( $html_search, $html_replace, $block );
 		}
 
 		list( , $open_tag, $element, $body, $close_tag ) = $match;
@@ -1844,33 +1845,63 @@ class Helper
 		if ( 'style' === strtolower( $element ) ) {
 			$replacement = '\\5B ';
 		} else {
-			$type = preg_match( '#\btype\s*=\s*(["\']?)([^"\'\s>]*)\1#i', $open_tag, $type_match ) ? strtolower( $type_match[2] ) : '';
-			$is_script = '' === $type || 'module' === $type
+			$type = '';
+			if ( preg_match( '#\stype\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))#i', $open_tag, $type_match ) ) {
+				$type = strtolower( trim( implode( '', array_slice( $type_match, 1 ) ) ) );
+			}
+
+			$is_script = in_array( $type, [ '', 'module', 'importmap', 'speculationrules', 'text/babel' ], true )
 				|| preg_match( '#^(?:text|application)/(?:x-)?(?:javascript|ecmascript|json|ld\+json)$#', $type );
 
 			$replacement = $is_script ? '\\u005B' : '&#x5B;';
 		}
 
-		$tags    = implode(
-			'|',
-			array_map(
-				function ( $tag ) {
-					return preg_quote( $tag, '/' );
-				},
-				array_keys( $shortcode_tags )
-			)
-		);
+		$open_tag = str_replace( $html_search, $html_replace, $open_tag );
+
+		if ( false === strpos( $body, '[' ) || empty( $shortcode_tags ) || ! is_array( $shortcode_tags ) ) {
+			return $open_tag . $body . $close_tag;
+		}
+
+		// Registered tags that can start at a "[" in this body, found as do_shortcode() finds
+		// tag names. Keeps the pattern below short on sites with many shortcodes.
+		$found = preg_match_all( '@\[([^<>&/\[\]\x00-\x20=]++)@', $body, $names );
+		if ( false === $found ) {
+			return $open_tag . str_replace( '[', $replacement, $body ) . $close_tag;
+		}
+
+		$tags = [];
+		foreach ( array_unique( $names[1] ) as $name ) {
+			$length = strlen( $name );
+			for ( $end = 1; $end <= $length; $end++ ) {
+				// A tag ends where do_shortcode() stops reading it: at a character other than [\w-].
+				if ( $end < $length && preg_match( '/[\w-]/', $name[ $end ] ) ) {
+					continue;
+				}
+				$tag = substr( $name, 0, $end );
+				if ( isset( $shortcode_tags[ $tag ] ) ) {
+					$tags[ $tag ] = preg_quote( $tag, '/' );
+				}
+			}
+		}
+
+		if ( empty( $tags ) ) {
+			return $open_tag . $body . $close_tag;
+		}
+
 		$encoded = preg_replace_callback(
-			'/\[(?=\[?(?:' . $tags . ')(?![\w-]))/',
+			'/\[(?=\[?(?:' . implode( '|', $tags ) . ')(?![\w-]))/',
 			function () use ( $replacement ) {
 				return $replacement;
 			},
 			$body
 		);
 
-		// PCRE limit: escape every "[" in the block, as the caller does for markup.
+		// PCRE limit: escape the "[" before each of those tags without the boundary check.
 		if ( null === $encoded ) {
-			$encoded = str_replace( '[', $replacement, $body );
+			$encoded = $body;
+			foreach ( array_keys( $tags ) as $tag ) {
+				$encoded = str_replace( '[' . $tag, $replacement . $tag, $encoded );
+			}
 		}
 
 		return $open_tag . $encoded . $close_tag;

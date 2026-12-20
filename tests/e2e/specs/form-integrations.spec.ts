@@ -259,6 +259,21 @@ test.describe( 'WPForms widget', () => {
 		await expectProbeNotRendered( page );
 		expect( errors ).toEqual( [] );
 	} );
+
+	test( 'submits with JavaScript', async ( { page } ) => {
+		const errors = collectPageErrors( page );
+		await openOrSkip( page, PATH );
+		const form = page.locator( '.eael-wpforms form' );
+
+		await form.locator( 'input[name="wpforms[fields][1]"]' ).fill( PROBE );
+		await form.locator( 'input[name="wpforms[fields][3]"]' ).fill( 'e2e@example.com' );
+		await form.locator( 'textarea[name="wpforms[fields][2]"]' ).fill( PROBE );
+		await form.locator( 'button[type="submit"]' ).click();
+
+		await expect( page.locator( '.eael-wpforms .wpforms-confirmation-container-full' ) ).toBeVisible();
+		await expectProbeNotRendered( page );
+		expect( errors ).toEqual( [] );
+	} );
 } );
 
 test.describe( 'Fluent Forms widget', () => {
@@ -286,6 +301,18 @@ test.describe( 'Fluent Forms widget', () => {
 		await expectProbeNotRendered( page );
 		expect( errors ).toEqual( [] );
 	} );
+
+	test( 'submits with JavaScript', async ( { page } ) => {
+		const errors = collectPageErrors( page );
+		await openOrSkip( page, `${ PATH }?eael_e2e_msg=${ encodeURIComponent( PROBE ) }` );
+		const form = page.locator( '.eael-fluent-form-wrapper form' );
+
+		await form.locator( 'button[type="submit"]' ).click();
+
+		await expect( page.locator( '.eael-fluent-form-wrapper .ff-message-success' ) ).toBeVisible();
+		await expectProbeNotRendered( page );
+		expect( errors ).toEqual( [] );
+	} );
 } );
 
 test.describe( 'Ninja Forms widget', () => {
@@ -299,6 +326,24 @@ test.describe( 'Ninja Forms widget', () => {
 		// Ninja Forms builds the fields in the browser from the inline form data.
 		await expect( form.locator( 'input.ninja-forms-field[type="text"]' ) ).toHaveValue( PROBE );
 		await expect( form.locator( 'textarea.ninja-forms-field' ) ).toHaveValue( PROBE );
+		await expectProbeNotRendered( page );
+		expect( errors ).toEqual( [] );
+	} );
+
+	test( 'submits with JavaScript', async ( { page } ) => {
+		const errors = collectPageErrors( page );
+		await openOrSkip( page, `${ PATH }?eael_e2e_msg=${ encodeURIComponent( PROBE ) }` );
+		const form = page.locator( '.eael-ninja-form form' );
+		await expect( form.locator( 'textarea.ninja-forms-field' ) ).toHaveValue( PROBE );
+
+		const [ response ] = await Promise.all( [
+			page.waitForResponse( ( r ) => r.url().includes( 'admin-ajax.php' ) && ( r.request().postData() || '' ).includes( 'nf_ajax_submit' ) ),
+			form.locator( 'input[type="submit"], input[type="button"].ninja-forms-field' ).first().click(),
+		] );
+		const body = await response.json();
+
+		expect( body.errors ?? [] ).toEqual( [] );
+		expect( body.data?.fields ).toBeTruthy();
 		await expectProbeNotRendered( page );
 		expect( errors ).toEqual( [] );
 	} );
