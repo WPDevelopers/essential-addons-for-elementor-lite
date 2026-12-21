@@ -2767,7 +2767,11 @@ class Woo_Cart extends Widget_Base {
 			}
 		}
 
+		// Capture the WooCommerce cart markup so it can be encoded before it is printed.
+		ob_start();
 		$this->ea_cart_render();
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce cart markup.
+		echo Helper::eael_encode_form_shortcode_brackets( ob_get_clean() );
 		?>
         <script>document.body.classList.add("eael-woo-cart");</script>
 		<?php

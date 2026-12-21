@@ -3332,6 +3332,9 @@ class Woo_Checkout extends Widget_Base {
 					}
 				}
 
+				// Capture the WooCommerce form markup so it can be encoded before it is printed.
+				ob_start();
+
 				// Handle checkout actions.
 				if ( ! empty( $wp->query_vars['order-pay'] ) ) {
 
@@ -3344,6 +3347,9 @@ class Woo_Checkout extends Widget_Base {
 				} else {
 					self::ea_checkout( $settings );
 				}
+
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce form markup.
+				echo HelperClass::eael_encode_form_shortcode_brackets( ob_get_clean() );
 
 				?>
             </div>
