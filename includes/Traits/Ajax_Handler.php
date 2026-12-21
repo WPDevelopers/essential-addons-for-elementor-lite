@@ -115,6 +115,94 @@ trait Ajax_Handler {
 		return $args;
 	}
 
+	/**
+	 * The top-level product_visibility clauses of a tax_query.
+	 *
+	 * @param mixed $tax_query tax_query of the load-more args.
+	 * @return array List of clauses, empty when there are none.
+	 */
+	protected function eael_product_visibility_clauses( $tax_query ) {
+		$clauses = array();
+
+		if ( ! is_array( $tax_query ) ) {
+			return $clauses;
+		}
+
+		foreach ( $tax_query as $key => $clause ) {
+			if ( 'relation' === $key || ! is_array( $clause ) ) {
+				continue;
+			}
+
+			if ( isset( $clause['taxonomy'] ) && 'product_visibility' === $clause['taxonomy'] ) {
+				$clauses[] = $clause;
+			}
+		}
+
+		return $clauses;
+	}
+
+	/**
+	 * Can these query args return products?
+	 *
+	 * An empty post type counts: WP_Query then derives the post type from the tax_query,
+	 * and a product taxonomy there makes it a product query.
+	 *
+	 * @param array $args WP_Query args.
+	 * @return bool
+	 */
+	protected function eael_load_more_may_list_products( $args ) {
+		if ( ! taxonomy_exists( 'product_visibility' ) ) {
+			return false;
+		}
+
+		if ( empty( $args['post_type'] ) ) {
+			return true;
+		}
+
+		$post_types = array_map( 'strval', (array) $args['post_type'] );
+
+		return in_array( 'product', $post_types, true ) || in_array( 'any', $post_types, true );
+	}
+
+	/**
+	 * Keep a load-more product query inside the catalog.
+	 *
+	 * The tax_query of a load-more request comes from the request: it can be left out, and
+	 * a signed one is rebuilt when a tab is active. So the rule that keeps products out of
+	 * listings is added here, by the server, next to whatever the request holds. It is the
+	 * one WooCommerce applies to its own shop and archive queries (WC_Query::get_tax_query()):
+	 * no product marked "exclude-from-catalog", which covers the "Hidden" and the "Search
+	 * results only" catalog visibility. A widget whose own args are stricter keeps its rule,
+	 * since the request's clauses stay in place as a group under the same AND.
+	 *
+	 * Posts of other types have no product_visibility terms, so for them the clause is
+	 * always true.
+	 *
+	 * @param array $args WP_Query args, ready to run.
+	 * @return array
+	 */
+	protected function eael_keep_load_more_inside_catalog( $args ) {
+		if ( ! $this->eael_load_more_may_list_products( $args ) ) {
+			return $args;
+		}
+
+		$tax_query = $this->eael_group_client_tax_query( isset( $args['tax_query'] ) ? $args['tax_query'] : array() );
+		if ( ! $tax_query ) {
+			$tax_query = array( 'relation' => 'AND' );
+		}
+
+		$tax_query[] = array(
+			'taxonomy' => 'product_visibility',
+			'field'    => 'slug',
+			'terms'    => array( 'exclude-from-catalog' ),
+			'operator' => 'NOT IN',
+		);
+
+		$args['tax_query'] = $tax_query;
+
+		return $args;
+	}
+
 	public function ajax_load_more() {
 		$ajax = wp_doing_ajax();
 		//phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
@@ -146,10 +234,6 @@ trait Ajax_Handler {
 		}
 		if ( isset( $args['post__not_in'] ) ) {
 			$args['post__not_in'] = array_slice( $args['post__not_in'], 0, 1000 );
-		}
-
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
 		}
 
 		if ( empty( $_POST['nonce'] ) ) {
@@ -206,6 +290,11 @@ trait Ajax_Handler {
 		$args['offset']             = ( isset( $args['offset'] ) ? (int) $args['offset'] : 0 ) + ( ( (int) $page - 1 ) * ( isset( $args['posts_per_page'] ) ? (int) $args['posts_per_page'] : 0 ) );
 
 		if ( isset( $_REQUEST['taxonomy'] ) && isset( $_REQUEST['taxonomy']['taxonomy'] ) && $_REQUEST['taxonomy']['taxonomy'] != 'all' ) {
+			// The tab replaces the widget's category / tag clauses, not its product_visibility
+			// ones (catalog visibility, "Featured Products"). Those stay, so a tab's Load More
+			// lists the same kind of products as the tab itself.
+			$visibility_clauses = $this->eael_product_visibility_clauses( isset( $args['tax_query'] ) ? $args['tax_query'] : array() );
+
 			$args['tax_query'] = [
 				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 				$this->sanitize_taxonomy_data( $_REQUEST['taxonomy'] ),
@@ -213,6 +302,12 @@ trait Ajax_Handler {
 
 			$relation = isset( $settings['relation_cats_tags'] ) ? $settings['relation_cats_tags'] : 'OR';
 			$args['tax_query'] = $this->eael_terms_query_multiple( $args['tax_query'], $relation );
+
+			if ( $visibility_clauses ) {
+				// The tab's clauses go one level down: they can carry an OR relation of their
+				// own, which must not reach the clauses kept next to them.
+				$args['tax_query'] = array_merge( array( 'relation' => 'AND' ), $visibility_clauses, array( $args['tax_query'] ) );
+			}
 		}
 
 		if ( $class == '\Essential_Addons_Elementor\Elements\Post_Grid' ) {
@@ -332,6 +427,10 @@ trait Ajax_Handler {
 			}
 
 			if ( $file_path ) {
+				// Last step before the query, after every branch and filter above has had its
+				// say on $args: products outside the catalog are never listed.
+				$args = $this->eael_keep_load_more_inside_catalog( $args );
+
 				// wp_send_json( $args );
 				$query = new \WP_Query( $args );
 
@@ -761,10 +860,6 @@ trait Ajax_Handler {
 		// Convert WP_Query args to WC_Product_Query args if needed
 		$wc_args = $this->convert_pagination_args_to_wc_product_query( $args, $settings );
 
-		if ( isset( $wc_args['date_query']['relation'] ) ) {
-			$wc_args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $wc_args['date_query']['relation'] );
-		}
-
 		$paginationNumber = ! empty( $_POST['number'] ) ? absint( $_POST['number'] ) : 1;
 		$paginationLimit  = ! empty( $_POST['limit'] ) ? absint( $_POST['limit'] ) : 10;
 
@@ -885,7 +980,42 @@ trait Ajax_Handler {
 			}
 		}
 
+		// Date query: every nested level gets an AND/OR relation.
+		if ( isset( $args['date_query'] ) ) {
+			if ( is_array( $args['date_query'] ) ) {
+				$args['date_query'] = HelperClass::eael_sanitize_date_query( $args['date_query'] );
+			} else {
+				unset( $args['date_query'] );
+			}
+		}
+
 		return $args;
+	}
+
+	/**
+	 * Keep a request's tax_query as one group under a top-level AND.
+	 *
+	 * WC_Product_Query adds its own clauses (product type, catalog visibility) to the top
+	 * level of tax_query, next to whatever is already there. The tax_query handled here comes
+	 * from the request, and its top-level `relation` decides how those added clauses combine
+	 * with the rest: with `OR`, a product only has to match one of them, so the added clauses
+	 * stop narrowing the result. Nesting the request's clauses one level down keeps their own
+	 * relation between themselves, while the clauses WooCommerce adds always apply.
+	 *
+	 * @param mixed $tax_query tax_query taken from the request.
+	 * @return array Grouped tax_query, or an empty array when there is nothing usable.
+	 */
+	private function eael_group_client_tax_query( $tax_query ) {
+		// A tax_query that is not an array cannot hold a clause, and WC_Product_Query
+		// appends to it with [], which is a fatal error on a string.
+		if ( ! is_array( $tax_query ) || empty( $tax_query ) ) {
+			return array();
+		}
+
+		return array(
+			'relation' => 'AND',
+			$tax_query,
+		);
 	}
 
 	/**
@@ -947,7 +1077,10 @@ trait Ajax_Handler {
 			$wc_args['meta_query'] = $args['meta_query'];
 		}
 		if ( isset( $args['tax_query'] ) ) {
-			$wc_args['tax_query'] = $args['tax_query'];
+			$tax_query = $this->eael_group_client_tax_query( $args['tax_query'] );
+			if ( $tax_query ) {
+				$wc_args['tax_query'] = $tax_query;
+			}
 		}
 
 		// Handle meta_key and meta_value
@@ -1053,10 +1186,6 @@ trait Ajax_Handler {
 		wp_parse_str( $_REQUEST['args'], $args );
 		$args = $this->eael_sanitize_query_args( $args );
 
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
-
 		$paginationNumber          = ! empty( $_POST['number'] ) ? absint( $_POST['number'] ) : 1;
 		$paginationLimit           = ! empty( $_POST['limit'] ) ? absint( $_POST['limit'] ) : 10;
 		$pagination_Count          = intval( $args['total_post'] );
@@ -1150,49 +1279,165 @@ trait Ajax_Handler {
 	 * Product Add to Cart
 	 * added product in cart through ajax
 	 *
+	 * Answers with success when at least one item was added, with an error otherwise.
+	 * Both answers carry the WooCommerce notices of the request as HTML in `notices`.
+	 *
 	 * @access public
-	 * @return void of a html markup with AJAX call.
+	 * @return void Sends a JSON response.
 	 * @since unknown
 	 */
 	public function eael_product_add_to_cart() {
 		check_ajax_referer( 'essential-addons-elementor', 'security' );
 
-		$ajax       = wp_doing_ajax();
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-		$cart_items = isset( $_POST['cart_item_data'] ) ? $_POST['cart_item_data'] : [];
-		$variation  = [];
-		if ( ! empty( $cart_items ) ) {
-			foreach ( $cart_items as $key => $value ) {
-				if ( preg_match( "/^attribute*/", $value['name'] ) ) {
-					$variation[ $value['name'] ] = sanitize_text_field( wp_unslash( $value['value'] ) );
-				}
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			wp_send_json_error();
+		}
+
+		// The add-to-cart form is posted as jQuery's serializeArray(): a list of
+		// [ 'name' => ..., 'value' => ... ] pairs. Only the variation attribute fields are used.
+		$posted_attributes = [];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every entry is type-checked and sanitized below.
+		$cart_items = isset( $_POST['cart_item_data'] ) && is_array( $_POST['cart_item_data'] ) ? wp_unslash( $_POST['cart_item_data'] ) : [];
+		foreach ( $cart_items as $field ) {
+			if ( ! is_array( $field ) || ! isset( $field['name'], $field['value'] ) || ! is_string( $field['name'] ) || ! is_string( $field['value'] ) ) {
+				continue;
+			}
+
+			if ( 0 === strpos( $field['name'], 'attribute_' ) ) {
+				$posted_attributes[ $field['name'] ] = sanitize_text_field( $field['value'] );
 			}
 		}
 
-		if ( isset( $_POST['product_data'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-			foreach ( $_POST['product_data'] as $item ) {
-				$product_id   = isset( $item['product_id'] ) ? sanitize_text_field( wp_unslash( $item['product_id'] ) ) : 0;
-				$variation_id = isset( $item['variation_id'] ) ? sanitize_text_field( wp_unslash( $item['variation_id'] ) ) : 0;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- every entry is type-checked and cast below.
+		$product_data = isset( $_POST['product_data'] ) && is_array( $_POST['product_data'] ) ? $_POST['product_data'] : [];
+		$added        = false;
+		foreach ( $product_data as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
 
-				// SECURITY: normalise the client-supplied quantity the way WooCommerce's own
-				// add-to-cart callers do (wc_stock_amount()), and refuse anything that is not a
-				// positive amount. sanitize_text_field() alone keeps a fractional value such as
-				// "0.01" intact, and WC()->cart->add_to_cart() rejects only quantities <= 0, so
-				// the line would be priced at a fraction of the product price (0.01 => 1%).
-				$quantity = isset( $item['quantity'] ) ? wc_stock_amount( wp_unslash( $item['quantity'] ) ) : 0;
-				if ( ! is_numeric( $quantity ) || $quantity <= 0 ) {
-					continue;
-				}
+			// IDs are integers. Cast them here so this handler and WooCommerce always agree on
+			// whether a variation was requested.
+			$product_id   = isset( $item['product_id'] ) && is_scalar( $item['product_id'] ) ? absint( $item['product_id'] ) : 0;
+			$variation_id = isset( $item['variation_id'] ) && is_scalar( $item['variation_id'] ) ? absint( $item['variation_id'] ) : 0;
 
-				if ( $variation_id ) {
-					WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation );
-				} else {
-					WC()->cart->add_to_cart( $product_id, $quantity );
-				}
+			// SECURITY: normalise the client-supplied quantity the way WooCommerce's own
+			// add-to-cart callers do (wc_stock_amount()), and refuse anything that is not a
+			// positive amount. sanitize_text_field() alone keeps a fractional value such as
+			// "0.01" intact, and WC()->cart->add_to_cart() rejects only quantities <= 0, so
+			// the line would be priced at a fraction of the product price (0.01 => 1%).
+			$quantity = isset( $item['quantity'] ) && is_scalar( $item['quantity'] ) ? wc_stock_amount( wp_unslash( $item['quantity'] ) ) : 0;
+			if ( ! is_numeric( $quantity ) || $quantity <= 0 ) {
+				continue;
+			}
+
+			if ( $variation_id ) {
+				// SECURITY: attribute names are stored with the order, so accept only the ones
+				// the variation's parent product defines. Never pass a posted name through as is.
+				$variation = array_intersect_key( $posted_attributes, $this->eael_get_variation_attribute_keys( $variation_id ) );
+				$cart_key  = $this->eael_validated_add_to_cart( $product_id, $quantity, $variation_id, $variation );
+			} else {
+				$cart_key = $this->eael_validated_add_to_cart( $product_id, $quantity );
+			}
+
+			if ( false !== $cart_key ) {
+				$added = true;
 			}
 		}
-		wp_send_json_success();
+
+		// Send the notices with the answer. Left in the session, they would show up on
+		// whichever page the shopper opens next.
+		$response = [ 'notices' => $this->eael_get_wc_notices_html() ];
+
+		if ( ! $added ) {
+			wp_send_json_error( $response );
+		}
+
+		wp_send_json_success( $response );
+	}
+
+	/**
+	 * Add a product to the cart the way WooCommerce's own add-to-cart requests do.
+	 *
+	 * WC()->cart->add_to_cart() checks stock, purchasability and the variation itself, but it
+	 * does not run the 'woocommerce_add_to_cart_validation' filter: every caller has to. WooCommerce
+	 * and other plugins use that filter to refuse a product (WooCommerce refuses a
+	 * password-protected product there), so never call add_to_cart() for a shopper's request
+	 * without it.
+	 *
+	 * @param int   $product_id   Product ID.
+	 * @param mixed $quantity     Quantity, already normalised by the caller.
+	 * @param int   $variation_id Variation ID, 0 for none.
+	 * @param array $variation    Variation attributes, only used with a variation ID.
+	 *
+	 * @return string|false Cart item key, false when the product was refused. The reason is
+	 *                      queued as a WooCommerce error notice.
+	 * @since 6.8.13
+	 */
+	protected function eael_validated_add_to_cart( $product_id, $quantity, $variation_id = 0, $variation = [] ) {
+		// Same arguments as WooCommerce passes: three for a plain product, five for a variation.
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core filter.
+		if ( $variation_id ) {
+			$passed = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, $quantity, $variation_id, $variation );
+		} else {
+			$passed = apply_filters( 'woocommerce_add_to_cart_validation', true, $product_id, $quantity );
+		}
+		// phpcs:enable
+
+		if ( ! $passed ) {
+			return false;
+		}
+
+		if ( $variation_id ) {
+			return WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation );
+		}
+
+		return WC()->cart->add_to_cart( $product_id, $quantity );
+	}
+
+	/**
+	 * WooCommerce notices queued so far, as HTML. Printing them also clears them.
+	 *
+	 * @return string
+	 * @since 6.8.13
+	 */
+	protected function eael_get_wc_notices_html() {
+		ob_start();
+		wc_print_notices();
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Variation attribute field names a variation accepts.
+	 *
+	 * Built from the parent product's own attributes, the same way WooCommerce names the
+	 * fields of its add-to-cart form: 'attribute_' . sanitize_title( $attribute_name ).
+	 *
+	 * @param int $variation_id Variation ID.
+	 *
+	 * @return array Field names as keys, empty when the ID is not a variation.
+	 * @since 6.8.13
+	 */
+	protected function eael_get_variation_attribute_keys( $variation_id ) {
+		$keys = [];
+
+		if ( 'product_variation' !== get_post_type( $variation_id ) ) {
+			return $keys;
+		}
+
+		$parent = wc_get_product( wp_get_post_parent_id( $variation_id ) );
+		if ( ! $parent ) {
+			return $keys;
+		}
+
+		foreach ( $parent->get_attributes() as $attribute ) {
+			if ( $attribute instanceof \WC_Product_Attribute && $attribute->get_variation() ) {
+				$keys[ 'attribute_' . sanitize_title( $attribute->get_name() ) ] = true;
+			}
+		}
+
+		return $keys;
 	}
 
 	/**
@@ -1207,8 +1452,8 @@ trait Ajax_Handler {
 		check_ajax_referer( 'essential-addons-elementor', 'security' );
 
 		// phpcs:disable
-		$setting       = $_POST['orderReviewData'];
-        $shipping_data = empty ( $_POST['shippingData'] ) ? WC()->session->get('chosen_shipping_methods') : [wc_clean( $_POST['shippingData'] )];
+		$setting       = $this->get_woo_checkout_order_review_settings( isset( $_POST['orderReviewData'] ) ? wp_unslash( $_POST['orderReviewData'] ) : [] );
+        $shipping_data = empty ( $_POST['shippingData'] ) ? WC()->session->get('chosen_shipping_methods') : [wc_clean( wp_unslash( $_POST['shippingData'] ) )];
 		//Mondial Relay plugin integration
 		do_action( 'eael_mondialrelay_order_after_shipping' );
         
@@ -1217,7 +1462,8 @@ trait Ajax_Handler {
         // Required for Avatax (and standard WC) to trigger calculation
 		if ( isset( $_POST['post_data'] ) ) {
 			$_POST['woocommerce_checkout_update_totals'] = 1;
-			do_action( 'woocommerce_checkout_update_order_review', $_POST['post_data'] );
+			// Unslashed, the same way WooCommerce passes it in WC_AJAX::update_order_review().
+			do_action( 'woocommerce_checkout_update_order_review', wp_unslash( $_POST['post_data'] ) );
 		}
         // Force is_checkout() to be true so plugins like Avatax display the correct message
         add_filter( 'woocommerce_is_checkout', '__return_true' );
@@ -1231,6 +1477,53 @@ trait Ajax_Handler {
 				'order_review' => $woo_checkout_update_order_review,
 			)
 		);
+	}
+
+	/**
+	 * Build the order review settings for an AJAX refresh of the Woo Checkout widget.
+	 *
+	 * The widget prints these settings into its `data-checkout` attribute and its script
+	 * posts them back on every refresh. Only those keys are kept, each as a string, and
+	 * the layout must be one the widget offers. Labels keep their markup: the order review
+	 * template escapes them with wp_kses() on output, as it does on page load.
+	 *
+	 * @param mixed $data Unslashed `orderReviewData` request value.
+	 *
+	 * @return array
+	 * @since 6.8.13
+	 */
+	private function get_woo_checkout_order_review_settings( $data ) {
+		$keys = [
+			'ea_woo_checkout_layout',
+			'ea_woo_checkout_table_header_text',
+			'ea_woo_checkout_table_product_text',
+			'ea_woo_checkout_table_quantity_text',
+			'ea_woo_checkout_table_price_text',
+			'ea_woo_checkout_shop_link',
+			'ea_woo_checkout_shop_link_text',
+			'ea_woo_checkout_table_subtotal_text',
+			'ea_woo_checkout_table_shipping_text',
+			'ea_woo_checkout_table_total_text',
+			'ea_woo_checkout_cart_update_enable',
+		];
+
+		$data     = is_array( $data ) ? $data : [];
+		$settings = [];
+		foreach ( $keys as $key ) {
+			$settings[ $key ] = isset( $data[ $key ] ) && is_scalar( $data[ $key ] ) ? (string) $data[ $key ] : '';
+		}
+
+		// Same filter the widget uses to build its layout control.
+		$layouts = apply_filters( 'eael/woo-checkout/layout', [
+			'default'     => '',
+			'multi-steps' => '',
+			'split'       => '',
+		] );
+		if ( ! is_array( $layouts ) || ! array_key_exists( $settings['ea_woo_checkout_layout'], $layouts ) ) {
+			$settings['ea_woo_checkout_layout'] = 'default';
+		}
+
+		return $settings;
 	}
 
 	/**
@@ -1301,10 +1594,6 @@ trait Ajax_Handler {
 		$args                = $this->eael_sanitize_query_args( $args );
 		$args['post_status'] = 'publish';
 		$args['offset']      = $args['offset'] ?? 0;
-
-		if ( isset( $args['date_query']['relation'] ) ) {
-			$args['date_query']['relation'] = HelperClass::eael_sanitize_relation( $args['date_query']['relation'] );
-		}
 
 		if ( empty( $_POST['nonce'] ) ) {
 			$err_msg = __( 'Insecure form submitted without security token', 'essential-addons-for-elementor-lite' );
@@ -1960,8 +2249,8 @@ trait Ajax_Handler {
 			foreach ( $quantities as $child_id => $qty ) {
 				$child_id = absint( $child_id );
 				$qty      = absint( $qty );
-				if ( $child_id > 0 && $qty > 0 ) {
-					WC()->cart->add_to_cart( $child_id, $qty );
+				// A grouped product counts as added when at least one of its children was.
+				if ( $child_id > 0 && $qty > 0 && false !== $this->eael_validated_add_to_cart( $child_id, $qty ) ) {
 					$added = true;
 				}
 			}
@@ -1977,27 +2266,22 @@ trait Ajax_Handler {
 			}
 			// phpcs:enable
 			if ( $variation_id ) {
-				$added = WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $attributes );
+				$added = $this->eael_validated_add_to_cart( $product_id, $quantity, $variation_id, $attributes );
 			}
 		} else {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$quantity = isset( $_POST['quantity'] ) ? absint( $_POST['quantity'] ) : 1;
-			$added    = WC()->cart->add_to_cart( $product_id, $quantity );
+			$added    = $this->eael_validated_add_to_cart( $product_id, $quantity );
 		}
 
 		if ( false === $added ) {
-			ob_start();
-			wc_print_notices();
-			$notices_html = ob_get_clean();
-			wp_send_json_error( [ 'notices' => $notices_html ] );
+			wp_send_json_error( [ 'notices' => $this->eael_get_wc_notices_html() ] );
 		}
 
 		WC()->cart->calculate_totals();
 		$fragments = apply_filters( 'woocommerce_add_to_cart_fragments', [] );
 
-		ob_start();
-		wc_print_notices();
-		$notices_html = ob_get_clean();
+		$notices_html = $this->eael_get_wc_notices_html();
 
 		wp_send_json_success( [
 			'fragments'  => $fragments,

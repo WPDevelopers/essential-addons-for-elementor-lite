@@ -1765,7 +1765,9 @@ class Contact_Form_7 extends Widget_Base
                 }
                 echo '</div>';
             }
-            echo do_shortcode('[contact-form-7 id="' . absint( $settings['contact_form_list'] ) . '" ]');
+            $form_html = do_shortcode( '[contact-form-7 id="' . absint( $settings['contact_form_list'] ) . '" ]' );
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Contact Form 7 escapes its own markup.
+            echo Helper::eael_encode_form_shortcode_brackets( $form_html );
             echo '</div>
             </div>';
         }

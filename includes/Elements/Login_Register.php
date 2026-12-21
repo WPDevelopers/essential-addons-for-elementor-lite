@@ -2497,7 +2497,7 @@ class Login_Register extends Widget_Base {
 		$this->add_control( 'success_register', [
 			'label'       => __( 'Successful Registration', 'essential-addons-for-elementor-lite' ),
 			'type'        => Controls_Manager::TEXTAREA,
-			'default'     => __( 'Registration completed successfully, Check your inbox for password if you did not provided while registering.', 'essential-addons-for-elementor-lite' ),
+			'default'     => __( 'Registration completed successfully. Check your inbox for your password if you did not provide one while registering.', 'essential-addons-for-elementor-lite' ),
 			'placeholder' => __( 'eg. Registration completed successfully', 'essential-addons-for-elementor-lite' ),
 		] );
 		$this->add_control( 'success_lostpassword', [

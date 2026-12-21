@@ -39,7 +39,7 @@ Every frontend-relevant endpoint, in order of registration. Admin-only utility e
 | `woo_product_pagination_product` | `eael_woo_pagination_product_ajax` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:37`](../../../includes/Traits/Ajax_Handler.php#L37) |
 | `woo_product_pagination` | `eael_woo_pagination_ajax` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:40`](../../../includes/Traits/Ajax_Handler.php#L40) |
 | `eael_product_add_to_cart` | `eael_product_add_to_cart` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:43`](../../../includes/Traits/Ajax_Handler.php#L43) |
-| `eael_ajax_add_to_cart` | `eael_ajax_add_to_cart` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:46`](../../../includes/Traits/Ajax_Handler.php#L46) |
+| `eael_ajax_add_to_cart` | `eael_ajax_add_to_cart` | `eael-ajax-add-to-cart` (field `nonce`) | priv + nopriv | [`Ajax_Handler:46`](../../../includes/Traits/Ajax_Handler.php#L46) |
 | `woo_checkout_update_order_review` | `woo_checkout_update_order_review` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:49`](../../../includes/Traits/Ajax_Handler.php#L49) |
 | `eael_product_quickview_popup` | `eael_product_quickview_popup` | `essential-addons-elementor` | priv + nopriv | [`Ajax_Handler:52`](../../../includes/Traits/Ajax_Handler.php#L52) |
 | `eael_product_gallery` | `ajax_eael_product_gallery` | `eael_product_gallery` | priv + nopriv | [`Ajax_Handler:55`](../../../includes/Traits/Ajax_Handler.php#L55) |
@@ -194,9 +194,27 @@ The two-convention world (plugin-wide vs endpoint-scoped) means JS calls easily 
 
 Handlers that `wp_parse_str( $_POST['args'], $args )` and pass `$args` straight into `WP_Query` will accept caller-supplied `post_status='private'`, `post_type='any'`, `author=<id>`, `perm='editable'`. An anonymous attacker exfiltrates drafts / private posts with a single request. Every nopriv handler must strip-and-redefault these keys at the top, before WP_Query — see the [`nopriv-ajax-hardening`](../../../.claude/skills/nopriv-ajax-hardening/SKILL.md) skill's drop-in fix block.
 
+### Request `tax_query` handed to `WC_Product_Query`
+
+`woo_product_pagination_product` and `eael_product_gallery` do not run `WP_Query` themselves. They map the request's `args` to `WC_Product_Query` args in `convert_pagination_args_to_wc_product_query()` and set `status` and `visibility` server-side. WooCommerce turns `visibility` (and the product type) into tax clauses and **appends them to the top level of `tax_query`**, next to whatever the request put there. The top-level `relation` therefore decides whether those appended clauses narrow the result: under `OR` a product only has to match one clause.
+
+So the request's `tax_query` is never passed through as the top level. `eael_group_client_tax_query()` nests it one level down:
+
+```php
+[ 'relation' => 'AND', $request_tax_query ]
+```
+
+The request's clauses keep their own relation between themselves (the Product Gallery "All" tab needs `OR` between category and tag), and the clauses WooCommerce appends always apply. A `tax_query` that is not an array is dropped: WooCommerce appends with `[]`, which is a fatal error on a string.
+
+Follow the same rule in any new handler that gives request args to `WC_Product_Query` or `wc_get_products()`: set `status` / `visibility` yourself, and group the request's `tax_query` before WooCommerce sees it. Covered by [`tests/e2e/specs/woo-product-listing-catalog.spec.ts`](../../../tests/e2e/specs/woo-product-listing-catalog.spec.ts).
+
 ### `$_POST['args']` slashing
 
 WordPress automatically adds slashes to `$_POST` data. `wp_parse_str` does not strip them. If you use the parsed array directly without `wp_unslash`, you get backslash-prefixed values. Handlers that build SQL/HTML strings from `$args` are at risk. Apply `wp_unslash` early.
+
+### Product queries need the catalog rule from the server
+
+A handler that lists products from request args must add WooCommerce's catalog visibility rule itself. A `product_visibility` clause that only exists inside the request's `tax_query` is gone as soon as the request leaves it out or the handler rebuilds `tax_query`. `ajax_load_more()` does this in `eael_keep_load_more_inside_catalog()`, right before its `WP_Query`; details in [load-more-and-pagination.md](load-more-and-pagination.md#products-the-catalog-rule-is-added-by-the-handler).
 
 ### Widget settings retrieval failing for cloned widgets
 
