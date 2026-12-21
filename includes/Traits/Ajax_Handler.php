@@ -116,6 +116,30 @@ trait Ajax_Handler {
 	}
 
 	/**
+	 * Set the offset of a Load More request for the page it asks for.
+	 *
+	 * An empty posts_per_page makes WP_Query use the site's "Blog pages show at most"
+	 * value, so the offset must be counted with that value too. Counted with 0, every
+	 * page got the offset of page one and returned the first posts again (#1082).
+	 * Pages rendered before Helper::get_query_args() resolved the empty value still
+	 * send it, so it is resolved here as well.
+	 *
+	 * @param array $args Load More query args.
+	 * @param int   $page Page number the request asks for, 1-based.
+	 * @return array The args with posts_per_page and offset set.
+	 */
+	protected function eael_load_more_page_args( $args, $page ) {
+		if ( empty( $args['posts_per_page'] ) ) {
+			$args['posts_per_page'] = (int) get_option( 'posts_per_page' );
+		}
+
+		$offset         = isset( $args['offset'] ) ? (int) $args['offset'] : 0;
+		$args['offset'] = $offset + ( ( (int) $page - 1 ) * (int) $args['posts_per_page'] );
+
+		return $args;
+	}
+
+	/**
 	 * The top-level product_visibility clauses of a tax_query.
 	 *
 	 * @param mixed $tax_query tax_query of the load-more args.
@@ -287,7 +311,7 @@ trait Ajax_Handler {
 		$html                       = '';
 		$class                      = !empty( $_REQUEST['class'] ) ? '\\' . str_replace( '\\\\', '\\', sanitize_text_field( wp_unslash( $_REQUEST['class'] ) ) ) : '';
 		$page = !empty(  $_REQUEST['page'] ) ? absint( $_REQUEST['page'] ) : 1;
-		$args['offset']             = ( isset( $args['offset'] ) ? (int) $args['offset'] : 0 ) + ( ( (int) $page - 1 ) * ( isset( $args['posts_per_page'] ) ? (int) $args['posts_per_page'] : 0 ) );
+		$args = $this->eael_load_more_page_args( $args, $page );
 
 		if ( isset( $_REQUEST['taxonomy'] ) && isset( $_REQUEST['taxonomy']['taxonomy'] ) && $_REQUEST['taxonomy']['taxonomy'] != 'all' ) {
 			// The tab replaces the widget's category / tag clauses, not its product_visibility
@@ -1647,7 +1671,7 @@ trait Ajax_Handler {
 		$settings['eael_widget_id'] = $widget_id;
 		$settings['eael_page_id']   = $page_id;
 		$page = !empty(  $_REQUEST['page'] ) ? absint( $_REQUEST['page'] ) : 1;
-		$args['offset']             = ( isset( $args['offset'] ) ? (int) $args['offset'] : 0 ) + ( ( (int) $page - 1 ) * ( isset( $args['posts_per_page'] ) ? (int) $args['posts_per_page'] : 0 ) );
+		$args = $this->eael_load_more_page_args( $args, $page );
 
 		if ( isset( $_REQUEST['taxonomy'] ) && isset( $_REQUEST['taxonomy']['taxonomy'] ) && $_REQUEST['taxonomy']['taxonomy'] != 'all' ) {
 			$args['tax_query'] = [
