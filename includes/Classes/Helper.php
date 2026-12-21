@@ -251,6 +251,13 @@ class Helper
 		    'post__not_in'   => [],
 	    ] );
 
+	    // An empty Posts Per Page field makes WP_Query fall back to the site's
+	    // "Blog pages show at most" value. Resolve it here, so the page count and
+	    // the Load More offset use the same number as the query (#1082).
+	    if ( empty( $settings['posts_per_page'] ) ) {
+		    $settings['posts_per_page'] = (int) get_option( 'posts_per_page' );
+	    }
+
 	    $args = [
 		    'orderby'             => $settings['orderby'],
 		    'order'               => $settings['order'],

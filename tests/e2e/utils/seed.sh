@@ -68,6 +68,7 @@ wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-forms.php" "$TEMPLATE_DIR" -
 echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo-load-more.php" --allow-root
+wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-load-more-per-page.php" --allow-root
 
 echo "==> Done. http://localhost:8888 | wp-admin: admin / password"
-echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-checkout-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/ /contact-form-7-test/ /weforms-test/ /caldera-form-test/ /wpforms-test/ /fluent-form-test/ /ninja-form-test/ (+ /gravity-form-test/ when installed)"
+echo "    Pages: /info-box-test/ /woo-product-grid-test/ /woo-checkout-test/ /woo-product-grid-catalog-test/ /woo-product-gallery-catalog-test/ /sticky-video-test/ /sticky-video-overlay-test/ /sticky-video-autoplay-test/ /sticky-video-markup-test/ /post-timeline-empty-per-page-test/ /post-grid-empty-per-page-test/ /contact-form-7-test/ /weforms-test/ /caldera-form-test/ /wpforms-test/ /fluent-form-test/ /ninja-form-test/ (+ /gravity-form-test/ when installed)"

@@ -156,3 +156,4 @@ $eael_e2e_replacements = array(
 $eael_e2e_create_page( 'Woo Product Gallery Load More Test', 'woo-product-gallery-load-more-test', 'woo-product-gallery-load-more.json', $eael_e2e_replacements );
 $eael_e2e_create_page( 'Woo Product Gallery Featured Load More Test', 'woo-product-gallery-featured-load-more-test', 'woo-product-gallery-featured-load-more.json', $eael_e2e_replacements );
 $eael_e2e_create_page( 'Post Grid Load More Test', 'post-grid-load-more-test', 'post-grid-load-more.json', $eael_e2e_replacements );
+$eael_e2e_create_page( 'Post Timeline Load More Test', 'post-timeline-load-more-test', 'post-timeline-load-more.json', $eael_e2e_replacements );
