@@ -227,9 +227,24 @@ eael.hooks.addAction("init", "ea", () => {
                         ? submitter
                         : $(form).find('[type="submit"][name]').get(0);
 
+                    // Show that the form is waiting: the token request can
+                    // take up to 15 seconds when admin-ajax.php is slow.
+                    // Disabling the button also stops a second click from
+                    // holding the form again. The spinner exists only when
+                    // Pro's Show Spinner option is on. (#1073)
+                    const $button = $(button);
+                    const $spinner = $(form).find('.eael-lr-form-loader');
+                    $button.prop('disabled', true).attr('aria-busy', 'true').addClass('eael-lr-btn-loading');
+                    $spinner.show();
+
                     refreshFormNonces().then(function () {
                         // Never hold the form twice, even if the request failed.
                         formNonceRefreshed = true;
+
+                        // A disabled button is not posted, so enable it
+                        // before submitting with it.
+                        $button.prop('disabled', false).removeAttr('aria-busy').removeClass('eael-lr-btn-loading');
+                        $spinner.hide();
 
                         if (button && typeof form.requestSubmit === 'function') {
                             form.requestSubmit(button);
