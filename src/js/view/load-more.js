@@ -132,8 +132,8 @@ import { eaelGetNonce } from "../_shared/get-nonce";
 			}
 		}
 
-		// Put the button back so the visitor can try again. The next click
-		// asks for a new token if this one failed. (#1073)
+		// Put the button back so the visitor can try again. If the token
+		// request failed, the next click asks for a new one. (#1073)
 		const resetButton = () => {
 			$this.removeAttr("disabled").removeClass("button--loading");
 			$LoaderSpan.html($text);

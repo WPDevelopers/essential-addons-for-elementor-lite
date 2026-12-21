@@ -517,7 +517,7 @@ class Asset_Builder {
 		 * Return true if custom code reads `localize.nonce` without calling
 		 * eael.getNonce().
 		 *
-		 * @since 6.8.13
+		 * @since 6.8.14
 		 *
 		 * @param bool $print Whether to print the nonce.
 		 */
