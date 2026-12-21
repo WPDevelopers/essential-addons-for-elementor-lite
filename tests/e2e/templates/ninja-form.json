@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ea0ni001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0ni002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea0ni003",
+            "elType": "widget",
+            "widgetType": "eael-ninja",
+            "settings": {
+              "contact_form_list": "__FORM_ID__"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

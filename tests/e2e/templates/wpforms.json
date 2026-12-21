@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ea0wp001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0wp002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea0wp003",
+            "elType": "widget",
+            "widgetType": "eael-wpforms",
+            "settings": {
+              "contact_form_list": "__FORM_ID__"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]
