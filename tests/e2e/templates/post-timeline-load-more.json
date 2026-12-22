@@ -1,0 +1,37 @@
+[
+  {
+    "id": "ea108601",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea108602",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea108603",
+            "elType": "widget",
+            "widgetType": "eael-post-timeline",
+            "settings": {
+              "post_type": "post",
+              "category_ids": [ "__EAEL_E2E_CAT_NOTES__" ],
+              "posts_per_page": 1,
+              "orderby": "date",
+              "order": "desc",
+              "show_load_more": "yes"
+            },
+            "elements": []
+          },
+          {
+            "id": "ea108604",
+            "elType": "widget",
+            "widgetType": "text-editor",
+            "settings": { "editor": "<p>Content below the timeline.</p>" },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

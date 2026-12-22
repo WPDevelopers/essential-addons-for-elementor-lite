@@ -189,3 +189,140 @@ if ( class_exists( 'GFAPI' ) ) {
 		$eael_e2e_create_page( 'Gravity Form Test', 'gravity-form-test', 'gravity-form.json', $form_id );
 	}
 }
+
+// WPForms: name and message default to the `eael_e2e_msg` query parameter; email is required.
+if ( function_exists( 'wpforms' ) ) {
+	$eael_e2e_delete_posts( 'wpforms', 'EA E2E WPForms' );
+
+	// WPForms only creates and updates forms for a user who may manage them.
+	wp_set_current_user( 1 );
+	$form_id = wpforms()->form->add( 'EA E2E WPForms', [], [ 'template' => 'blank' ] );
+
+	if ( $form_id ) {
+		$default = '{query_var key="eael_e2e_msg"}';
+
+		wpforms()->form->update(
+			$form_id,
+			[
+				'id'       => $form_id,
+				'field_id' => 4,
+				'fields'   => [
+					1 => [ 'id' => '1', 'type' => 'text', 'label' => 'Name', 'default_value' => $default ],
+					3 => [ 'id' => '3', 'type' => 'email', 'label' => 'Email', 'required' => '1' ],
+					2 => [ 'id' => '2', 'type' => 'textarea', 'label' => 'Message', 'default_value' => $default ],
+				],
+				'settings' => [
+					'form_title'  => 'EA E2E WPForms',
+					'submit_text' => 'Submit',
+					'ajax_submit' => '1',
+				],
+			]
+		);
+
+		$eael_e2e_create_page( 'WPForms Test', 'wpforms-test', 'wpforms.json', $form_id );
+	}
+}
+
+// Fluent Forms: text, textarea and hidden fields default to the `eael_e2e_msg` query parameter.
+if ( function_exists( 'wpFluent' ) && class_exists( '\FluentForm\App\Models\Form' ) ) {
+	foreach ( wpFluent()->table( 'fluentform_forms' )->where( 'title', 'EA E2E Fluent' )->get() as $existing ) {
+		wpFluent()->table( 'fluentform_form_meta' )->where( 'form_id', $existing->id )->delete();
+		wpFluent()->table( 'fluentform_forms' )->where( 'id', $existing->id )->delete();
+	}
+
+	$default    = '{get.eael_e2e_msg}';
+	$no_rules   = [ 'required' => [ 'value' => false, 'message' => '' ] ];
+	$field_base = [ 'container_class' => '', 'label_placement' => '', 'help_message' => '', 'validation_rules' => $no_rules, 'conditional_logics' => [] ];
+	$fields     = [
+		'fields'       => [
+			[
+				'index'          => 0,
+				'element'        => 'input_text',
+				'attributes'     => [ 'type' => 'text', 'name' => 'eael_name', 'value' => $default, 'id' => '', 'class' => '', 'placeholder' => '' ],
+				'settings'       => $field_base + [ 'label' => 'Name' ],
+				'editor_options' => [ 'template' => 'inputText' ],
+				'uniqElKey'      => 'el_eael_name',
+			],
+			[
+				'index'          => 1,
+				'element'        => 'textarea',
+				'attributes'     => [ 'name' => 'eael_message', 'value' => $default, 'id' => '', 'class' => '', 'placeholder' => '', 'rows' => 3, 'cols' => 2 ],
+				'settings'       => $field_base + [ 'label' => 'Message' ],
+				'editor_options' => [ 'template' => 'inputTextarea' ],
+				'uniqElKey'      => 'el_eael_message',
+			],
+			[
+				'index'          => 2,
+				'element'        => 'input_hidden',
+				'attributes'     => [ 'type' => 'hidden', 'name' => 'eael_hidden', 'value' => $default ],
+				'settings'       => [ 'admin_field_label' => 'Hidden' ],
+				'editor_options' => [ 'template' => 'inputHidden' ],
+				'uniqElKey'      => 'el_eael_hidden',
+			],
+		],
+		'submitButton' => [
+			'uniqElKey'      => 'el_eael_submit',
+			'element'        => 'button',
+			'attributes'     => [ 'type' => 'submit', 'class' => '' ],
+			'settings'       => [ 'align' => 'left', 'button_style' => 'default', 'container_class' => '', 'help_message' => '', 'background_color' => '', 'button_size' => 'md', 'color' => '', 'button_ui' => [ 'type' => 'default', 'text' => 'Submit', 'img_url' => '' ] ],
+			'editor_options' => [ 'title' => 'Submit Button' ],
+		],
+	];
+
+	$now     = current_time( 'mysql' );
+	$form_id = wpFluent()->table( 'fluentform_forms' )->insertGetId(
+		[
+			'title'       => 'EA E2E Fluent',
+			'status'      => 'published',
+			'form_fields' => wp_json_encode( $fields ),
+			'has_payment' => 0,
+			'type'        => 'form',
+			'created_by'  => 1,
+			'created_at'  => $now,
+			'updated_at'  => $now,
+		]
+	);
+
+	wpFluent()->table( 'fluentform_form_meta' )->insert(
+		[
+			'form_id'  => $form_id,
+			'meta_key' => 'formSettings', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'value'    => wp_json_encode( \FluentForm\App\Models\Form::getFormsDefaultSettings() ),
+		]
+	);
+
+	$eael_e2e_create_page( 'Fluent Form Test', 'fluent-form-test', 'fluent-form.json', $form_id );
+}
+
+// Ninja Forms: text, textarea and hidden fields default to the `eael_e2e_msg` query parameter.
+// Ninja Forms renders its fields in the browser from JSON in an inline script.
+if ( function_exists( 'Ninja_Forms' ) ) {
+	foreach ( Ninja_Forms()->form()->get_forms() as $existing ) {
+		if ( 'EA E2E Ninja' === $existing->get_setting( 'title' ) ) {
+			$existing->delete();
+		}
+	}
+
+	$form = Ninja_Forms()->form()->get();
+	$form->update_setting( 'title', 'EA E2E Ninja' );
+	$form->save();
+	$form_id = $form->get_id();
+
+	$order = 0;
+	foreach ( [ 'textbox' => 'eael_name', 'textarea' => 'eael_message', 'hidden' => 'eael_hidden', 'submit' => 'eael_submit' ] as $type => $key ) {
+		$field    = Ninja_Forms()->form( $form_id )->field()->get();
+		$settings = [ 'type' => $type, 'label' => $key, 'key' => $key, 'order' => ++$order, 'label_pos' => 'above' ];
+		if ( 'submit' !== $type ) {
+			$settings['default'] = '{querystring:eael_e2e_msg}';
+		}
+		$field->update_settings( $settings );
+		$field->save();
+	}
+
+	// Ninja Forms reads forms from its cache option.
+	if ( class_exists( 'WPN_Helper' ) && method_exists( 'WPN_Helper', 'build_nf_cache' ) ) {
+		WPN_Helper::build_nf_cache( $form_id );
+	}
+
+	$eael_e2e_create_page( 'Ninja Form Test', 'ninja-form-test', 'ninja-form.json', $form_id );
+}
