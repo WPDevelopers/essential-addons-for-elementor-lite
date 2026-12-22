@@ -52,6 +52,7 @@ create_elementor_page "Info Box Test" "info-box-test" "info-box.json"
 create_elementor_page "Woo Product Grid Test" "woo-product-grid-test" "woo-product-grid.json"
 create_elementor_page "Woo Checkout Test" "woo-checkout-test" "woo-checkout.json"
 create_elementor_page "Woo Cart Test" "woo-cart-test" "woo-cart.json"
+create_elementor_page "Woo Product Compare Test" "woo-product-compare-test" "woo-product-compare.json"
 
 echo "==> Seeding WooCommerce products..."
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo.php" --allow-root

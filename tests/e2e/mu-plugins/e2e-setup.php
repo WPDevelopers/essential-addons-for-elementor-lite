@@ -3,7 +3,8 @@
  * MU-Plugin: Suppress Elementor onboarding and analytics during E2E tests.
  * External HTTP requests are blocked via WP_HTTP_BLOCK_EXTERNAL in .wp-env.json.
  *
- * Also hands the specs the nonce of the Woo Add To Cart widget.
+ * Also hands the specs the nonces of the Woo Add To Cart widget and the product compare
+ * button, and the IDs of seeded products.
  */
 
 // Mark Elementor onboarding as complete.
@@ -27,6 +28,32 @@ add_action( 'rest_api_init', function () {
 			'permission_callback' => '__return_true',
 			'callback'            => function () {
 				return [ 'nonce' => wp_create_nonce( 'eael-ajax-add-to-cart' ) ];
+			},
+		]
+	);
+
+	// The nonce the Product Grid prints for its compare button.
+	register_rest_route(
+		'eael-e2e/v1',
+		'/product-compare-nonce',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => function () {
+				return [ 'nonce' => wp_create_nonce( 'eael_product_grid' ) ];
+			},
+		]
+	);
+
+	// Product or variation ID by SKU, for seeded posts the Store API does not list.
+	register_rest_route(
+		'eael-e2e/v1',
+		'/product-id',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => function ( WP_REST_Request $request ) {
+				return [ 'id' => (int) wc_get_product_id_by_sku( sanitize_text_field( (string) $request->get_param( 'sku' ) ) ) ];
 			},
 		]
 	);

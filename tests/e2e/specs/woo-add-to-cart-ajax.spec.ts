@@ -23,6 +23,7 @@ const AJAX_URL = '/wp-admin/admin-ajax.php';
 // Set by utils/seed-woo.php on the password-protected products.
 const EAEL_E2E_PRODUCT_PASSWORD = 'eael-e2e-password';
 const PROTECTED_NOTICE = 'This product is protected and cannot be purchased.';
+const CANNOT_PURCHASE_NOTICE = 'Sorry, this product cannot be purchased.';
 
 type Field = { name: string; value: string };
 type ProductData = { product_id: number | string; quantity: number | string; variation_id?: number | string };
@@ -33,6 +34,15 @@ async function productBySku( request: APIRequestContext, sku: string ) {
 	const products = await response.json();
 	expect( products, `product with SKU ${ sku } is seeded` ).toHaveLength( 1 );
 	return products[ 0 ];
+}
+
+// For seeded posts the Store API does not list.
+async function productIdBySku( request: APIRequestContext, sku: string ): Promise<number> {
+	const response = await request.get( '/wp-json/eael-e2e/v1/product-id', { params: { sku } } );
+	expect( response.ok() ).toBeTruthy();
+	const id = ( await response.json() ).id;
+	expect( id, `post with SKU ${ sku } is seeded` ).toBeGreaterThan( 0 );
+	return id;
 }
 
 async function addToCart( request: APIRequestContext, productData: ProductData[], fields: Field[] ) {
@@ -368,6 +378,35 @@ test.describe( 'Woo Add To Cart widget AJAX (eael_ajax_add_to_cart)', () => {
 
 		expect( body.success ).toBe( false );
 		expect( body.data.notices ).toContain( PROTECTED_NOTICE );
+		expect( await cartItems( request ) ).toHaveLength( 0 );
+	} );
+
+	test( 'does not add a variation of a password-protected product sent as the product', async ( { request } ) => {
+		const simple = await ajaxAddToCart( request, nonce, { product_id: protectedVariationId, product_type: 'simple', quantity: 1 } );
+		const simpleBody = await simple.json();
+		expect( simpleBody.success ).toBe( false );
+		expect( simpleBody.data.notices ).toContain( PROTECTED_NOTICE );
+
+		const grouped = await ajaxAddToCart( request, nonce, {
+			product_id: groupedId,
+			product_type: 'grouped',
+			[ `quantity[${ protectedVariationId }]` ]: 1,
+		} );
+		const groupedBody = await grouped.json();
+		expect( groupedBody.success ).toBe( false );
+		expect( groupedBody.data.notices ).toContain( PROTECTED_NOTICE );
+
+		expect( await cartItems( request ) ).toHaveLength( 0 );
+	} );
+
+	test( 'does not add a variation without a parent product', async ( { request } ) => {
+		const orphanId = await productIdBySku( request, 'eael-e2e-variation-without-parent' );
+
+		const response = await ajaxAddToCart( request, nonce, { product_id: orphanId, product_type: 'simple', quantity: 1 } );
+		const body = await response.json();
+
+		expect( body.success ).toBe( false );
+		expect( body.data.notices ).toContain( CANNOT_PURCHASE_NOTICE );
 		expect( await cartItems( request ) ).toHaveLength( 0 );
 	} );
 
