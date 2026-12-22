@@ -1542,7 +1542,11 @@ class Caldera_Forms extends Widget_Base
                     </div>
                 <?php }?>
                 <?php // Caldera form IDs are strings such as "CF5c8e...", so allow only ID characters. ?>
-                <?php echo do_shortcode('[caldera_form id="' . preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $settings['contact_form_list'] ) . '" ]'); ?>
+                <?php
+                $form_html = do_shortcode( '[caldera_form id="' . preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $settings['contact_form_list'] ) . '" ]' );
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Caldera Forms escapes its own markup.
+                echo Helper::eael_encode_form_shortcode_brackets( $form_html );
+                ?>
             </div>
             <?php
         }

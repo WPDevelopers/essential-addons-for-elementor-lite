@@ -1516,8 +1516,13 @@ class WpForms extends Widget_Base {
                     $eael_form_description = false;
                 }
 
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                echo wpforms_display($settings['contact_form_list'], $eael_form_title, $eael_form_description);
+                // wpforms_display() prints the form; capture it so its markup can be encoded.
+                ob_start();
+                wpforms_display( $settings['contact_form_list'], $eael_form_title, $eael_form_description );
+                $form_html = ob_get_clean();
+
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- form plugin markup.
+                echo Helper::eael_encode_form_shortcode_brackets( $form_html );
                 ?>
             </div>
 <?php

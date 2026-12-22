@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ea0d0001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0d0002",
+        "elType": "column",
+        "settings": {
+          "_column_size": 100
+        },
+        "elements": [
+          {
+            "id": "ea0d0003",
+            "elType": "widget",
+            "widgetType": "eael-woo-cart",
+            "settings": {},
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]
