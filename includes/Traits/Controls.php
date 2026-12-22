@@ -99,7 +99,6 @@ trait Controls
             [
                 'label' => __('Search & Select', 'essential-addons-for-elementor-lite'),
                 'type' => 'eael-select2',
-                'options' => ControlsHelper::get_post_list(),
                 'label_block' => true,
                 'multiple'    => true,
                 'source_name' => 'post_type',

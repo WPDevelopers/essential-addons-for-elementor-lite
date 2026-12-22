@@ -10,6 +10,7 @@ if ( !defined( 'ABSPATH' ) ) {
 
 use Essential_Addons_Elementor\Classes\Elements_Manager;
 use Essential_Addons_Elementor\Classes\Helper as HelperClass;
+use Essential_Addons_Elementor\Classes\XSpeed_Setup;
 use PriyoMukul\WPNotice\Notices;
 use PriyoMukul\WPNotice\Utils\CacheBank;
 use PriyoMukul\WPNotice\Utils\NoticeRemover;
@@ -243,6 +244,14 @@ trait Admin {
 						    'title'    => __( 'ThinkRank', 'essential-addons-for-elementor-lite' ),
 						    'desc'     => __( 'AI SEO assistant for WordPress — optimize titles, meta, schema, LLM answers & sitemaps, and track rankings with GA4. Turn the pages you build into pages that rank.', 'essential-addons-for-elementor-lite' ),
 						    'status'   => is_plugin_active( 'thinkrank/thinkrank.php' )
+					    ],
+					    'xs' => [
+						    'slug'     => XSpeed_Setup::SLUG,
+						    'basename' => XSpeed_Setup::BASENAME,
+						    'logo'     => 'images/XS.svg',
+						    'title'    => __( 'xSpeed Cache', 'essential-addons-for-elementor-lite' ),
+						    'desc'     => __( 'Make every page you build load faster. xSpeed handles smart caching, asset optimization & CDN, improving Core Web Vitals without touching your design.', 'essential-addons-for-elementor-lite' ),
+						    'status'   => is_plugin_active( XSpeed_Setup::BASENAME )
 					    ],
 					    'bl' => [
 						    'slug'     => 'betterlinks',
@@ -1865,6 +1874,12 @@ trait Admin {
 			    'replace_widget_old2new'  => Elements_Manager::replace_widget_name()
 		    ];
 
+		    // xSpeed needs PHP 7.4 / WP 6.0, above EA's own floor. Drop its card
+		    // where the toggle would fail, unless xSpeed is already active.
+		    if ( ! XSpeed_Setup::can_list() ) {
+			    unset( $ea_dashboard['integration_box']['list']['xs'] );
+		    }
+
 		    wp_localize_script( 'eael-admin-dashboard', 'localize', array(
 			    'ajaxurl'            => admin_url( 'admin-ajax.php' ),
 			    'nonce'              => wp_create_nonce( 'essential-addons-elementor' ),
@@ -1997,19 +2012,18 @@ trait Admin {
 
 	    ob_start(); ?>
 		<div class="eael-summer-campaign-logo">
-			<img src="<?php echo esc_url( EAEL_PLUGIN_URL . 'assets/admin/images/eael-bfcm-logo.png' ); ?>" alt="">
+			<img src="<?php echo esc_url( EAEL_PLUGIN_URL . 'assets/admin/images/eael-campaign-logo.png' ); ?>" alt="<?php esc_attr_e( 'Essential Addons', 'essential-addons-for-elementor-lite' ); ?>">
 		</div>
 		<div class="eael-summer-campaign-content">
 			<p><?php
-			// `wp-exclude-emoji` stops WordPress replacing the emoji with a Twemoji SVG.
-			echo wp_kses( __( '<strong><span class="wp-exclude-emoji">🛍️</span> Black Friday Sale:</strong> Design standout Elementor pages with 120+ advanced widgets & extensions, 3,000+ ready templates – <strong>now up to 40% OFF!</strong>', 'essential-addons-for-elementor-lite' ), [ 'strong' => [], 'span' => [ 'class' => [] ] ] );
+			echo wp_kses( __( 'Build Elementor websites the way you imagine in 2027 with 120+ widgets, 3,000+ AI templates – <strong>now up to 30% OFF!</strong>', 'essential-addons-for-elementor-lite' ), [ 'strong' => [] ] );
 			?></p>
             <div class="eael-notice-action-button" style='display: inline-flex; column-gap: 12px; align-items: center;'>
-                <a href="https://essential-addons.com/bfcm2026/admin-notice" target="_blank" class="button-primary">
+                <a href="https://essential-addons.com/holiday2026/admin-notice" target="_blank" class="button-primary">
                     <?php esc_html_e( 'Upgrade To PRO Now', 'essential-addons-for-elementor-lite' ); ?>
                 </a>
                 <span class="eael-action-dismiss-btn">
-                    <?php esc_html_e( 'I Want To Pay Full Price', 'essential-addons-for-elementor-lite' ); ?>
+                    <?php esc_html_e( 'I’ll Grab It Later', 'essential-addons-for-elementor-lite' ); ?>
                 </span>
             </div>
 		</div>
@@ -2017,7 +2031,7 @@ trait Admin {
 		<script>
             jQuery(document).ready(function ($) {
                 setTimeout(function () {
-                    var dismissBtn = document.querySelector('#wpnotice-essential-addons-for-elementor-lite-bfcm_campaign_2026_notice .notice-dismiss');
+                    var dismissBtn = document.querySelector('#wpnotice-essential-addons-for-elementor-lite-holiday_2026_27 .notice-dismiss');
 
                     function wpNoticeDismissFunc(event) {
                         event.preventDefault();
@@ -2031,7 +2045,7 @@ trait Admin {
                             jQuery(event.target.offsetParent).slideUp(200);
                         }
 
-                        postData += 'id=bfcm_campaign_2026_notice';
+                        postData += 'id=holiday_2026_27';
                         postData += '&action=essential-addons-for-elementor-lite_wpnotice_dismiss_notice';
                         if (dismiss) {
                             postData += '&dismiss=' + dismiss;
@@ -2040,7 +2054,7 @@ trait Admin {
                             postData += '&later=' + later;
                         }
 
-                        postData += '&nonce=<?php echo esc_attr( wp_create_nonce( 'wpnotice_dismiss_notice_bfcm_campaign_2026_notice' ) );?>';
+                        postData += '&nonce=<?php echo esc_attr( wp_create_nonce( 'wpnotice_dismiss_notice_holiday_2026_27' ) );?>';
 
                         httpRequest.open('POST', '<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>');
                         httpRequest.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -2049,7 +2063,7 @@ trait Admin {
 
                     dismissBtn && dismissBtn.addEventListener('click', wpNoticeDismissFunc);
 
-                    var customDismissBtn = document.querySelector('#wpnotice-essential-addons-for-elementor-lite-bfcm_campaign_2026_notice .eael-action-dismiss-btn');
+                    var customDismissBtn = document.querySelector('#wpnotice-essential-addons-for-elementor-lite-holiday_2026_27 .eael-action-dismiss-btn');
                     if (customDismissBtn && dismissBtn) {
                         customDismissBtn.addEventListener('click', function(event) {
                             event.preventDefault();
@@ -2061,24 +2075,24 @@ trait Admin {
 		</script>
 	    <?php
 	    $b_message                     = ob_get_clean();
-	    $_bfcm_campaign_2026_notice      = [
+	    $_holiday_2026_27_notice = [
 		    'html' => $b_message,
 	    ];
 
 	    $notices->add(
-			'bfcm_campaign_2026_notice',
-			$_bfcm_campaign_2026_notice,
+			'holiday_2026_27',
+			$_holiday_2026_27_notice,
 			[
-				'start'       => strtotime( '12:00:00am 14th November, 2026' ),
+				'start'       => strtotime( '12:00:00am 20th December, 2026' ),
 				'recurrence'  => false,
 				'dismissible' => true,
 				'refresh'     => EAEL_PLUGIN_VERSION,
-				'expire'      => strtotime( '11:59:59pm 14th December, 2026' ),
+				'expire'      => strtotime( '11:59:59pm 14th January, 2027' ),
 				// WP Dashboard, Plugins screen and EA's own pages only (Guideline 11).
 				'display_if'  => ! $this->pro_enabled
 					&& ( in_array( $GLOBALS['pagenow'], [ 'index.php', 'plugins.php' ], true )
 						|| ( isset( $_GET['page'] ) && 0 === strpos( sanitize_key( wp_unslash( $_GET['page'] ) ), 'eael' ) ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-					&& time() < strtotime( '11:59:59pm 14th December, 2026' ),
+					&& time() < strtotime( '11:59:59pm 14th January, 2027' ),
 			]
 		);
 

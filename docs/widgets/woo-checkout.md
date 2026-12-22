@@ -11,7 +11,7 @@
 
 ## Overview
 
-Woo Checkout replaces WC's `[woocommerce_checkout]` shortcode with EA's own rendering pipeline. Constructor (line 24-44) bootstraps `WC()->cart` if null, adds `body_class` filter for `eael-woo-checkout`, and wires WC Subscriptions recurring-totals hook. Render fires `eael_woo_checkout_before_render` action, force-removes several theme/plugin actions (Neve coupon move, WC Carrier Agents shipping field), registers `woocommerce_checkout_fields` filter at priority 99999, then dispatches to `ea_checkout()` / `ea_order_pay()` / `ea_order_received()` based on `$wp->query_vars`.
+Woo Checkout replaces WC's `[woocommerce_checkout]` shortcode with EA's own rendering pipeline. Constructor (line 24-44) bootstraps `WC()->cart` if null, adds `body_class` filter for `eael-woo-checkout`, and wires WC Subscriptions recurring-totals hook. Render fires `eael_woo_checkout_before_render` action, force-removes several theme/plugin actions (Neve coupon move, WC Carrier Agents shipping field), registers `woocommerce_checkout_fields` filter at priority 99999, then dispatches to `ea_checkout()` / `ea_order_pay()` / `ea_order_received()` based on `$wp->query_vars`. The dispatched output is captured with output buffering and echoed through `Helper::eael_encode_form_shortcode_brackets()`: WooCommerce fills the fields from the posted form and the customer session, and the widget's output is filtered through `do_shortcode()` again as part of Elementor content (see [Form markup encoding](../architecture/dynamic-data/third-party-integrations.md#form-markup-and-shortcode-brackets)).
 
 The field-reorder feature is the biggest unique contribution. Two Repeaters (`ea_billing_fields_list`, `ea_shipping_fields_list`) seeded from `WC()->checkout()->get_checkout_fields()` at panel-load. At render, the chosen order is persisted to post meta `_eael_checkout_fields_settings` + JSON-serialised into `data-checkout_ids` attribute. JS listens for WC's `country_to_state_changing` event and reorders DOM fragments into custom containers.
 
@@ -39,7 +39,7 @@ The widget removes WC's default checkout-render callbacks (`woocommerce_checkout
 | ---- | ---- |
 | [`includes/Elements/Woo_Checkout.php`](../../includes/Elements/Woo_Checkout.php) | PHP widget class (3348 lines) — controls (huge style section), `render()` dispatcher, field-reorder logic, body-class filter |
 | [`includes/Template/Woocommerce/Checkout/Woo_Checkout_Helper.php`](../../includes/Template/Woocommerce/Checkout/Woo_Checkout_Helper.php) | Trait (852 lines) — static `$setting_data` storage; `ea_checkout()`, `ea_order_received()`, `ea_order_pay()`, `ea_coupon_template()`, `ea_login_template()`, `checkout_order_review_template()`, `checkout_order_review_default()`, `render_default_template_()`, `ea_woo_checkout_add_actions()`, `eael_checkout_cart_quantity_input_print()` |
-| [`includes/Traits/Ajax_Handler.php`](../../includes/Traits/Ajax_Handler.php#L911) | `woo_checkout_update_order_review()` AJAX handler ([line 911-939](../../includes/Traits/Ajax_Handler.php#L911)) — checks `essential-addons-elementor` nonce, sets `WC()->session` shipping method, re-renders order-review default template |
+| [`includes/Traits/Ajax_Handler.php`](../../includes/Traits/Ajax_Handler.php#L1206) | `woo_checkout_update_order_review()` AJAX handler ([line 1206](../../includes/Traits/Ajax_Handler.php#L1206)) — checks `essential-addons-elementor` nonce, builds the order-review settings with `get_woo_checkout_order_review_settings()` ([line 1250](../../includes/Traits/Ajax_Handler.php#L1250)), sets `WC()->session` shipping method, passes the unslashed `post_data` to `woocommerce_checkout_update_order_review` (as WC core does), re-renders order-review default template |
 | [`includes/Classes/Bootstrap.php`](../../includes/Classes/Bootstrap.php#L237) | Registers `wp_ajax_eael_checkout_cart_qty_update` + nopriv (line 237-238) — qty input change handler |
 | [`includes/Traits/Helper.php`](../../includes/Traits/Helper.php#L477) | `eael_forcefully_remove_action()` — removes a hook callback by string lookup against `$wp_filter` global, even when added by instance method |
 | [`src/css/view/woo-checkout.scss`](../../src/css/view/woo-checkout.scss) | Source styles (966 lines) — per-layout selectors, form-row spacing, blockUI overlay overrides, payment list |
@@ -136,7 +136,7 @@ Style depends declared: `font-awesome-5-all` + `font-awesome-4-shim` (FA4 shim i
 
 Notes:
 
-- `data-checkout` carries JSON-encoded order-review label settings (header text, product text, qty text, etc.) — JS reads it and sends to AJAX endpoint on every order-review refresh.
+- `data-checkout` carries JSON-encoded order-review label settings (header text, product text, qty text, etc.) — JS reads it and sends to AJAX endpoint on every order-review refresh. The handler unslashes the posted value and keeps only the keys `render()` puts in `data-checkout`, each as a string (missing or non-string values become `''`). A layout that is not in the `eael/woo-checkout/layout` list falls back to `default`. Labels keep their allowed markup: the order-review template escapes them with `wp_kses()` on page load and on refresh alike. When adding a new label to `data-checkout`, add its key to `get_woo_checkout_order_review_settings()` too, or the refresh will render it empty.
 - `data-checkout_ids` carries JSON-encoded field-key → class map per type (billing/shipping) — JS uses to know which field goes where on `country_to_state_changing` event.
 - `.eael-checkout-cart-qty-input` on cart-item qty inputs — JS `change` handler debounced 300ms fires `eael_checkout_cart_qty_update` AJAX.
 - Inline `<style>` block injected at top of `.woocommerce` wrapper overrides blockUI's spinner with WC's own loader.svg.
@@ -240,6 +240,11 @@ No `_patterns.md` patterns apply — bespoke Pro gating; no Liquid Glass, no FA4
 - **No runtime state** — pure DOM-side, all settings carried in `data-*` attrs
 
 ## Common Issues
+
+### Order review labels show a backslash before quotes after a refresh (fixed in 6.8.13)
+
+- **Symptom:** a label such as `Don't` renders as `Don\'t` once shipping, coupon or quantity changes trigger the AJAX refresh.
+- **Cause (before 6.8.13):** the handler used the slashed `$_POST['orderReviewData']` directly. It is now unslashed in `get_woo_checkout_order_review_settings()`.
 
 ### Order review spinner stuck for ~100 seconds after coupon/shipping change
 
