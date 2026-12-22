@@ -369,7 +369,7 @@ Nothing below is contacted until you set up the widget or option that uses it.
 
 == Changelog ==
 
-= 6.8.14 - 21/12/2026 =
+= 6.8.14 - 22/12/2026 =
 
 - Improved: Security Enhancement
 - Fixed: EA Post Grid & EA Post Timeline | Load More and Infinite Scroll repeated the same posts when Posts Per Page was empty
