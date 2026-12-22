@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ea200001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea200002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea200003",
+            "elType": "widget",
+            "widgetType": "eicon-woocommerce",
+            "settings": {
+              "eael_product_grid_layout": "grid",
+              "eael_product_grid_product_filter": "recent-products",
+              "eael_product_grid_categories": [ "eael-e2e-apparel" ],
+              "eael_product_grid_products_count": 2,
+              "orderby": "title",
+              "order": "ASC",
+              "show_pagination": "true"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

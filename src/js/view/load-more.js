@@ -251,7 +251,12 @@
 				if ( $max_page && $data.page >= $max_page ) {
 					$this.remove();
 				}
-				
+
+				// The new batch may still leave the page too short to scroll: check again.
+				if ( $scope.find('.eael-infinity-scroll').length ) {
+					scheduleInfinityScrollCheck();
+					$content.find('img').one('load', scheduleInfinityScrollCheck);
+				}
 			},
 			error: function (response) {
 				console.log(response);
@@ -259,14 +264,30 @@
 		});
 	});
 
-	$(window).on('scroll', function(){
+	var isEditMode = function () {
+		return $('body').hasClass('elementor-editor-active') ||
+			( typeof elementorFrontend !== 'undefined' && typeof elementorFrontend.isEditMode === 'function' && elementorFrontend.isEditMode() );
+	};
+
+	var checkInfinityScroll = function () {
 		var scrollElements = $('.eael-infinity-scroll');
 
 		if ( scrollElements.length < 1 ) return false;
 
 		$.each(scrollElements, function(index, element){
 			var scrollElement = $(element);
-			var offset        = scrollElement.data('offset');
+
+			// A hidden wrap (inactive tab, closed popup) reports offset 0 and height 0,
+			// which reads as "in view": skip it until it is shown.
+			if ( ! scrollElement.is(':visible') ) return;
+
+			var button = $(".eael-load-more-button", scrollElement);
+
+			// The infinity button is always hidden by CSS, so test the "no more pages" classes
+			// (.hide, .hide-load-more), not visibility: a finished button must not send more requests.
+			if ( ! button.length || button.hasClass('hide') || button.hasClass('hide-load-more') ) return;
+
+			var offset        = parseFloat( scrollElement.data('offset') ) || 0;
 			var elementTop    = scrollElement.offset().top;
 			var elementBottom = elementTop + scrollElement.outerHeight() - ( offset );
 			var viewportTop   = $(window).scrollTop();
@@ -274,8 +295,27 @@
 			var inView        = elementBottom > viewportTop && elementTop < viewportHalf;
 
 			if( inView ){
-				$(".eael-load-more-button", scrollElement ).trigger('click');
+				button.trigger('click');
 			}
 		});
-	});
+	};
+
+	var checkScheduled = false;
+
+	// Checks without a scroll event (page load, resize, after a batch) run on the front end only,
+	// so the editor preview does not fetch pages by itself.
+	var scheduleInfinityScrollCheck = function () {
+		if ( checkScheduled || isEditMode() ) return;
+
+		checkScheduled = true;
+
+		window.requestAnimationFrame(function () {
+			checkScheduled = false;
+			checkInfinityScroll();
+		});
+	};
+
+	$(window).on('scroll', checkInfinityScroll);
+	$(window).on('load resize', scheduleInfinityScrollCheck);
+	$(scheduleInfinityScrollCheck);
 })(jQuery);

@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ea0fl001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0fl002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea0fl003",
+            "elType": "widget",
+            "widgetType": "eael-fluentform",
+            "settings": {
+              "form_list": "__FORM_ID__"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

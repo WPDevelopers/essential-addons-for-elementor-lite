@@ -1,10 +1,19 @@
 {
+	"phpVersion": "8.3",
 	"plugins": [
 		".",
-		"https://downloads.wordpress.org/plugin/elementor.zip"
+		"https://downloads.wordpress.org/plugin/elementor.zip",
+		"https://downloads.wordpress.org/plugin/woocommerce.zip",
+		"https://downloads.wordpress.org/plugin/contact-form-7.zip",
+		"https://downloads.wordpress.org/plugin/weforms.zip",
+		"https://downloads.wordpress.org/plugin/caldera-forms.1.9.7.zip",
+		"https://downloads.wordpress.org/plugin/wpforms-lite.1.9.6.zip",
+		"https://downloads.wordpress.org/plugin/fluentform.6.2.17.zip",
+		"https://downloads.wordpress.org/plugin/ninja-forms.zip"
 	],
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "512M",
 		"SCRIPT_DEBUG": true,
 		"WP_HTTP_BLOCK_EXTERNAL": true
 	},

@@ -136,6 +136,7 @@ const QuickView = {
 				}
 				$this.removeClass("eael-addtocart-added");
 				$this.addClass("eael-addtocart-loading");
+				QuickView.showCartNotices(form, "");
 				$.ajax({
 					       url: localize.ajaxurl,
 					       type: "post",
@@ -146,19 +147,34 @@ const QuickView = {
 						       cart_item_data: form.serializeArray(),
 					       },
 					       success: function (response) {
-						       if (response.success) {
-							       $(document.body).trigger("wc_fragment_refresh");
-							       $this.removeClass("eael-addtocart-loading");
-							       $this.addClass("eael-addtocart-added");
+						       $this.removeClass("eael-addtocart-loading");
+						       QuickView.showCartNotices(form, response && response.data ? response.data.notices : "");
 
-							       if(localize.cart_redirectition=='yes'){
-							       	 window.location.href=localize.cart_page_url;
-							       }
+						       // Nothing was added: the notices say why.
+						       if (!response || !response.success) {
+							       return;
 						       }
+
+						       $(document.body).trigger("wc_fragment_refresh");
+						       $this.addClass("eael-addtocart-added");
+
+						       if(localize.cart_redirectition=='yes'){
+						       	 window.location.href=localize.cart_page_url;
+						       }
+					       },
+					       error: function () {
+						       $this.removeClass("eael-addtocart-loading");
 					       },
 				       });
 			}
 		);
+	},
+	// Shows the WooCommerce notices of an add-to-cart answer above the form. An empty value clears them.
+	showCartNotices: (form, notices) => {
+		form.prev(".eael-add-to-cart-notices").remove();
+		if (typeof notices === "string" && notices.trim() !== "") {
+			jQuery('<div class="woocommerce-notices-wrapper eael-add-to-cart-notices"></div>').html(notices).insertBefore(form);
+		}
 	},
 	preventStringInNumberField: ($scope, $) => {
 		$(document).on(

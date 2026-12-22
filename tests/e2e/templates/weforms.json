@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ea0wf001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0wf002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea0wf003",
+            "elType": "widget",
+            "widgetType": "eael-weform",
+            "settings": {
+              "wpuf_contact_form": "__FORM_ID__"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

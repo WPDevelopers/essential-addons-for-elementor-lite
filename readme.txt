@@ -1,10 +1,10 @@
 === Essential Addons for Elementor - Popular Elementor Templates & Widgets ===
-Contributors: wpdevteam, Codetic, re_enter_rupok, Asif2BD, priyomukul, rudlinkon, hasandev
+Contributors: wpdevteam, Codetic, re_enter_rupok, Asif2BD, priyomukul, rudlinkon, hasandev, fuadragib
 Tags: elementor, elementor addons, elementor widgets, elementor templates, elementor woocommerce
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 6.8.12
+Stable tag: 6.8.14
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -27,18 +27,28 @@ No extra resources or messy code to slow down your website. Optimized for super 
 ### Elements Control option
 Enable and disable individual elements adding to make your page load faster and smoother. You can deactivate unnecessary widgets to keep the site light.
 
+### 🎨 NEW: FigWP – Turn Figma Designs into Elementor Pages with AI (Pro)
+Select a frame in Figma, ask Claude, ChatGPT or any MCP-compatible AI app to build it, and [FigWP](https://figwp.app/) creates an editable Elementor page with Essential Addons widgets.
+
+- **Real widgets:** sections become Essential Addons widgets, not nested boxes
+- **Draft first:** nothing goes live until you approve it
+- **On brand:** sync Figma colors & fonts with your Elementor global styles
+- **Easy fixes:** repair one section at a time & restore earlier versions
+
+Requires [Essential Addons Pro](https://essential-addons.com/upgrade-ea-pro) and a FigWP account (first 3 pages free). [See how it works](https://essential-addons.com/docs/ea-figma-to-elementor-converter/).
+
 ### Angie AI Integration
 Build faster with Elementor's agentic AI — prompt Angie to create, customize, and fine-tune your Essential Addons widgets right inside the editor.
 
 
 ### 6,500+ Ready WordPress Templates & Blocks through **Templately**
-Grab access to 3,000+ pre-made Elementor templates from Templately (a large templates cloud for WordPress), that come with Essential Addons.Unlock stunning Elementor templates, blocks & sections;and design your website to stand out from the crowd.
+Grab access to 3,000+ pre-made Elementor templates, blocks & sections from Templately, a large templates cloud for WordPress.
 
 https://youtu.be/Z73muoczARc
 
-Each of these Elementor templates is completely customizable and responsive, and also seamlessly compatible with Essential Addons. You can personalize them effortlessly by changing font, color, etc.
+Every Elementor template is fully customizable, responsive and compatible with Essential Addons.
 
-Templately also offers advanced features and facilities to save your templates to the cloud. Store all your ready and customized designs with Templately & deploy on hundreds of websites with 1-click. Increase productivity and power up your whole team to build websites faster than ever before.
+Save your customized designs to the Templately cloud & deploy them on hundreds of websites with 1-click.
 
 Ready Elementor Templates From Templately:
 
@@ -175,7 +185,7 @@ Extensions (Free):
 37. [Stacked Cards](https://essential-addons.com/stacked-cards/)- Showcase your website content in a distinctive and engaging way
 38. [360 Degree Photo Viewer](https://essential-addons.com/360-degree-photo-viewer)- Make your website image visible from every angle with adjustable controls
 39. [Multicolumn Pricing Table](https://essential-addons.com/multicolumn-pricing-table/)- Display pricing plans in multiple columns to compare features and choose the right option
-40. [Figma to Elementor Converter](https://essential-addons.com/figma-to-elementor-converter/)- Turn Figma designs into fully customizable Elementor Pages
+40. [Figma to Elementor Converter](https://essential-addons.com/figma-to-elementor-converter/)- Turn Figma designs into fully customizable Elementor Pages with FigWP
 41. [Pricing Slider](https://essential-addons.com/pricing-slider/)- Showcase dynamic pricing plans with interactive slider control
 42. [Pinterest Feed](https://essential-addons.com/pinterest-feed/) – Showcase stunning Pinterest content on your website with beautiful layouts.
 
@@ -192,7 +202,7 @@ Extensions (Pro):
 8. [Custom Cursor](https://essential-addons.com/custom-cursor/)-  Transform the default mouse pointer into a fully personalized design
 
 
-More features and improvements are coming on regular updates. Want to unlock the advanced elements? [Upgrade to our Pro version](https://essential-addons.com/upgrade-ea-pro)
+Want to unlock the advanced elements? [Upgrade to our Pro version](https://essential-addons.com/upgrade-ea-pro)
 
 ### Elementor WooCommerce Widgets From Essential Addons
 
@@ -222,8 +232,8 @@ Essential Addons is brought to you by [WPDeveloper](https://wpdeveloper.com/), a
 ### Documentation and Support
 
 - For documentation and tutorials go to our [Documentation](https://essential-addons.com/docs/).
-- If you have any more questions, visit our support on the [Plugin's Forum](https://wordpress.org/support/plugin/essential-addons-for-elementor-lite).
-- For more information about features, FAQs and documentation, check out our website at [Essential Addons](https://essential-addons.com/).
+- For questions, visit the [Plugin's Forum](https://wordpress.org/support/plugin/essential-addons-for-elementor-lite).
+- For more information, check out our website: [Essential Addons](https://essential-addons.com/).
 
 ### Happy User of Essential Addons?
 
@@ -288,6 +298,10 @@ Yes. Essential Addons widgets are designed for no-code customization inside Elem
 = What happens if I upgrade to Essential Addons Pro? =
 
 Your existing Essential Addons content will continue to work. Upgrading unlocks additional premium widgets, extensions, and advanced design options while keeping your existing Elementor pages intact.
+
+= Can I convert Figma designs into Elementor pages? =
+
+Yes, with FigWP and Essential Addons Pro. Connect your site from **Essential Addons > FigWP**, select a frame in Figma, and ask your AI app (such as Claude or ChatGPT) to build it. The page arrives in WordPress as an Elementor draft made with Essential Addons widgets, ready for you to review, edit and publish. You need a FigWP account, and your first 3 pages are free.
 
 = Is Essential Addons suitable for beginners? =
 
@@ -354,6 +368,22 @@ Nothing below is contacted until you set up the widget or option that uses it.
 * **WPDeveloper** (opt-in usage data, see the FAQ): sent to send.wpinsight.com and essential-addons.com. [Privacy](https://wpdeveloper.com/privacy-policy/).
 
 == Changelog ==
+
+= 6.8.14 - 22/12/2026 =
+
+- Improved: Security Enhancement
+- Fixed: EA Post Grid & EA Post Timeline | Load More and Infinite Scroll repeated the same posts when Posts Per Page was empty
+- Fixed: EA Post Timeline | The Load More button could overflow the widget and become unclickable
+- Fixed: EA Post Grid, EA Post Timeline, EA Product Grid, EA Woo Product List & EA Woo Product Gallery | Infinite Scroll did not load more items when the first batch already fit the screen
+- Fixed: EA Content Ticker, EA Post Grid, EA Post Timeline & EA Advanced Accordion | Publishing or opening the editor could run out of memory on sites with many posts
+- Few minor bug fixes & improvements
+
+= 6.8.13 - 17/12/2026 =
+
+- Added: EA Dashboard | xSpeed Cache is now listed on the Integrations page
+- Improved: Security Enhancement
+- Fixed: EA Login/Register Form | Grammar in the default registration success message
+- Few minor bug fixes & improvements
 
 = 6.8.12 - 07/12/2026 =
 
@@ -820,6 +850,12 @@ Nothing below is contacted until you set up the widget or option that uses it.
 
 
 == Upgrade Notice ==
+
+= 6.8.14 =
+Important security update for all users. Please update now.
+
+= 6.8.13 =
+Important security update for all users. Please update now.
 
 = 6.8.10 =
 Important security update for all users. Please update now.
