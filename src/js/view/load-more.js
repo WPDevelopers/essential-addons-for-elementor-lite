@@ -3,6 +3,10 @@ import { eaelGetNonce } from "../_shared/get-nonce";
 (function ($) {
 	"use strict";
 
+	// After a failed request, Infinity Scroll waits this long (milliseconds)
+	// before it asks again.
+	const INFINITY_SCROLL_RETRY_DELAY = 30000;
+
 	$(document).on("click", ".eael-load-more-button", function (e) {
 		e.preventDefault();
 		e.stopPropagation();
@@ -133,10 +137,15 @@ import { eaelGetNonce } from "../_shared/get-nonce";
 		}
 
 		// Put the button back so the visitor can try again. If the token
-		// request failed, the next click asks for a new one. (#1073)
+		// request failed, the next click asks for a new one. With Infinity
+		// Scroll the "click" comes from every scroll event, so make it wait
+		// before it tries again: a request that keeps failing would
+		// otherwise be sent again and again while the visitor scrolls.
+		// (#1073)
 		const resetButton = () => {
 			$this.removeAttr("disabled").removeClass("button--loading");
 			$LoaderSpan.html($text);
+			$this.data("eael-retry-after", Date.now() + INFINITY_SCROLL_RETRY_DELAY);
 		};
 
 		eaelGetNonce().then((eaelNonce) => void $.ajax({
@@ -300,6 +309,9 @@ import { eaelGetNonce } from "../_shared/get-nonce";
 			// The infinity button is always hidden by CSS, so test the "no more pages" classes
 			// (.hide, .hide-load-more), not visibility: a finished button must not send more requests.
 			if ( ! button.length || button.hasClass('hide') || button.hasClass('hide-load-more') ) return;
+
+			// The last request failed a moment ago: wait before the next try. (#1073)
+			if ( ( button.data('eael-retry-after') || 0 ) > Date.now() ) return;
 
 			var offset        = parseFloat( scrollElement.data('offset') ) || 0;
 			var elementTop    = scrollElement.offset().top;
