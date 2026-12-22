@@ -251,6 +251,13 @@ class Helper
 		    'post__not_in'   => [],
 	    ] );
 
+	    // An empty Posts Per Page field makes WP_Query fall back to the site's
+	    // "Blog pages show at most" value. Resolve it here, so the page count and
+	    // the Load More offset use the same number as the query (#1082).
+	    if ( empty( $settings['posts_per_page'] ) ) {
+		    $settings['posts_per_page'] = (int) get_option( 'posts_per_page' );
+	    }
+
 	    $args = [
 		    'orderby'             => $settings['orderby'],
 		    'order'               => $settings['order'],
@@ -1772,18 +1779,24 @@ class Helper
 	 * attribute values and <textarea> text, so fields still show and submit the same value.
 	 *
 	 * Hex entities on purpose: do_shortcode() turns &#91; and &#93; back into brackets
-	 * (unescape_invalid_shortcodes). <script> and <style> bodies are left as they are,
-	 * because entities are not decoded there: encoding them would break inline JS/JSON and
-	 * CSS attribute selectors.
+	 * (unescape_invalid_shortcodes), so decimal ones already in the markup are rewritten too.
+	 *
+	 * <script> and <style> bodies are not HTML: entities are not decoded there, and their
+	 * own brackets (JS arrays, JSON, CSS attribute selectors) must stay. Only a "[" that
+	 * opens a registered shortcode tag is escaped there, in that language's own syntax.
+	 * See eael_encode_embedded_shortcode_brackets().
 	 *
 	 * @param string $html Form markup as the form plugin rendered it.
 	 *
 	 * @return string
 	 */
 	public static function eael_encode_form_shortcode_brackets( $html ) {
-		if ( ! is_string( $html ) || false === strpbrk( $html, '[]' ) ) {
+		if ( ! is_string( $html ) || ( false === strpbrk( $html, '[]' ) && false === strpos( $html, '&#9' ) ) ) {
 			return $html;
 		}
+
+		$html_search  = [ '[', ']', '&#91;', '&#93;' ];
+		$html_replace = [ '&#x5B;', '&#x5D;', '&#x5B;', '&#x5D;' ];
 
 		$parts = preg_split(
 			'#(<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>)#is',
@@ -1795,17 +1808,110 @@ class Helper
 		// The regex can only fail on a PCRE limit. Encode everything rather than leave field
 		// text as it is: a broken inline script is visible, a shortcode run is not.
 		if ( false === $parts ) {
-			return str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], $html );
+			return str_replace( $html_search, $html_replace, $html );
 		}
 
 		// Odd keys are the captured <script> / <style> blocks.
 		foreach ( $parts as $index => $part ) {
-			if ( 0 === $index % 2 ) {
-				$parts[ $index ] = str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], $part );
-			}
+			$parts[ $index ] = 0 === $index % 2
+				? str_replace( $html_search, $html_replace, $part )
+				: self::eael_encode_embedded_shortcode_brackets( $part, $html_search, $html_replace );
 		}
 
 		return implode( '', $parts );
+	}
+
+	/**
+	 * Escape the "[" of registered shortcode tags inside one <script> or <style> block.
+	 *
+	 * do_shortcode() does not skip these blocks, but every other "[" in them is code: only a
+	 * "[" followed by a registered tag (or "[[tag", as do_shortcode() reads it) is changed.
+	 *
+	 * - JavaScript and JSON scripts: \u005B, which a string literal reads as "[".
+	 * - Other script types (HTML templates such as text/template): &#x5B;, as in markup.
+	 * - <style>: \5B followed by the space that ends a CSS escape.
+	 *
+	 * Attribute values in the opening tag are HTML, so they are encoded as markup.
+	 *
+	 * @param string   $block        A whole <script …>…</script> or <style …>…</style> block.
+	 * @param string[] $html_search  Markup search list from the caller.
+	 * @param string[] $html_replace Markup replacement list from the caller.
+	 *
+	 * @return string
+	 */
+	private static function eael_encode_embedded_shortcode_brackets( $block, $html_search, $html_replace ) {
+		global $shortcode_tags;
+
+		// Only on a PCRE limit: encode everything, as the caller does.
+		if ( ! preg_match( '#^(<(script|style)\b[^>]*>)(.*)(</\2\s*>)$#is', $block, $match ) ) {
+			return str_replace( $html_search, $html_replace, $block );
+		}
+
+		list( , $open_tag, $element, $body, $close_tag ) = $match;
+
+		if ( 'style' === strtolower( $element ) ) {
+			$replacement = '\\5B ';
+		} else {
+			$type = '';
+			if ( preg_match( '#\stype\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))#i', $open_tag, $type_match ) ) {
+				$type = strtolower( trim( implode( '', array_slice( $type_match, 1 ) ) ) );
+			}
+
+			$is_script = in_array( $type, [ '', 'module', 'importmap', 'speculationrules', 'text/babel' ], true )
+				|| preg_match( '#^(?:text|application)/(?:x-)?(?:javascript|ecmascript|json|ld\+json)$#', $type );
+
+			$replacement = $is_script ? '\\u005B' : '&#x5B;';
+		}
+
+		$open_tag = str_replace( $html_search, $html_replace, $open_tag );
+
+		if ( false === strpos( $body, '[' ) || empty( $shortcode_tags ) || ! is_array( $shortcode_tags ) ) {
+			return $open_tag . $body . $close_tag;
+		}
+
+		// Registered tags that can start at a "[" in this body, found as do_shortcode() finds
+		// tag names. Keeps the pattern below short on sites with many shortcodes.
+		$found = preg_match_all( '@\[([^<>&/\[\]\x00-\x20=]++)@', $body, $names );
+		if ( false === $found ) {
+			return $open_tag . str_replace( '[', $replacement, $body ) . $close_tag;
+		}
+
+		$tags = [];
+		foreach ( array_unique( $names[1] ) as $name ) {
+			$length = strlen( $name );
+			for ( $end = 1; $end <= $length; $end++ ) {
+				// A tag ends where do_shortcode() stops reading it: at a character other than [\w-].
+				if ( $end < $length && preg_match( '/[\w-]/', $name[ $end ] ) ) {
+					continue;
+				}
+				$tag = substr( $name, 0, $end );
+				if ( isset( $shortcode_tags[ $tag ] ) ) {
+					$tags[ $tag ] = preg_quote( $tag, '/' );
+				}
+			}
+		}
+
+		if ( empty( $tags ) ) {
+			return $open_tag . $body . $close_tag;
+		}
+
+		$encoded = preg_replace_callback(
+			'/\[(?=\[?(?:' . implode( '|', $tags ) . ')(?![\w-]))/',
+			function () use ( $replacement ) {
+				return $replacement;
+			},
+			$body
+		);
+
+		// PCRE limit: escape the "[" before each of those tags without the boundary check.
+		if ( null === $encoded ) {
+			$encoded = $body;
+			foreach ( array_keys( $tags ) as $tag ) {
+				$encoded = str_replace( '[' . $tag, $replacement . $tag, $encoded );
+			}
+		}
+
+		return $open_tag . $encoded . $close_tag;
 	}
 
 	/**

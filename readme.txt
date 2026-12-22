@@ -4,7 +4,7 @@ Tags: elementor, elementor addons, elementor widgets, elementor templates, eleme
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 6.8.13
+Stable tag: 6.8.14
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -368,6 +368,15 @@ Nothing below is contacted until you set up the widget or option that uses it.
 * **WPDeveloper** (opt-in usage data, see the FAQ): sent to send.wpinsight.com and essential-addons.com. [Privacy](https://wpdeveloper.com/privacy-policy/).
 
 == Changelog ==
+
+= 6.8.14 - 22/12/2026 =
+
+- Improved: Security Enhancement
+- Fixed: EA Post Grid & EA Post Timeline | Load More and Infinite Scroll repeated the same posts when Posts Per Page was empty
+- Fixed: EA Post Timeline | The Load More button could overflow the widget and become unclickable
+- Fixed: EA Post Grid, EA Post Timeline, EA Product Grid, EA Woo Product List & EA Woo Product Gallery | Infinite Scroll did not load more items when the first batch already fit the screen
+- Fixed: EA Content Ticker, EA Post Grid, EA Post Timeline & EA Advanced Accordion | Publishing or opening the editor could run out of memory on sites with many posts
+- Few minor bug fixes & improvements
 
 = 6.8.13 - 17/12/2026 =
 
@@ -841,6 +850,9 @@ Nothing below is contacted until you set up the widget or option that uses it.
 
 
 == Upgrade Notice ==
+
+= 6.8.14 =
+Important security update for all users. Please update now.
 
 = 6.8.13 =
 Important security update for all users. Please update now.
