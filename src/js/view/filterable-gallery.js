@@ -17,6 +17,67 @@ jQuery(window).on("elementor/frontend/init", function () {
       return null;
    }
 
+   /**
+    * Read a filter control value. "*" (or no value) stands for every item,
+    * ".name" for the items that carry that class; a value with several class
+    * names (".a b") needs all of them. Returns null for any other value.
+    */
+   function parseGalleryFilter(value) {
+      if (value === undefined || value === null || value === "" || value === "*") {
+         return { all: true, classes: [] };
+      }
+
+      value = String(value);
+      if (value.charAt(0) !== ".") {
+         return null;
+      }
+
+      var classes = value.slice(1).split(/\s+/).filter(Boolean);
+
+      return classes.length ? { all: false, classes: classes } : null;
+   }
+
+   function galleryItemMatches(element, filter) {
+      if (!filter) {
+         return false;
+      }
+      if (filter.all) {
+         return true;
+      }
+
+      var $element = jQuery(element);
+
+      return filter.classes.every(function (className) {
+         return $element.hasClass(className);
+      });
+   }
+
+   // CSS selector for the items of a filter, or "" for every item.
+   function galleryFilterSelector(filter) {
+      if (!filter || filter.all) {
+         return "";
+      }
+
+      return filter.classes
+         .map(function (className) {
+            return "." + jQuery.escapeSelector(className);
+         })
+         .join("");
+   }
+
+   // True for an http(s) address, absolute or relative to the page.
+   function isWebAddress(value) {
+      if (typeof value !== "string" || value.trim() === "") {
+         return false;
+      }
+      try {
+         var protocol = new URL(value, window.location.href).protocol;
+         return protocol === "http:" || protocol === "https:";
+      } catch (e) {
+         return false;
+      }
+   }
+
    function shuffleGalleryItems(items) {
       for (var i = 0; i < items.length - 1; i++) {
          var j = i + Math.floor(Math.random() * (items.length - i));
@@ -200,7 +261,9 @@ jQuery(window).on("elementor/frontend/init", function () {
                         .data("filter");
                   }
                }
-               var buttonResult = buttonFilter ? $this.is(buttonFilter) : true;
+               var buttonResult = buttonFilter
+                  ? galleryItemMatches(this, parseGalleryFilter(buttonFilter))
+                  : true;
                return $result && buttonResult;
             },
          });
@@ -226,6 +289,15 @@ jQuery(window).on("elementor/frontend/init", function () {
 							</div>`,
             },
             callbacks: {
+               // Gallery links open as an image; video links (".mfp-iframe")
+               // open in the iframe player, from an http(s) address only.
+               elementParse: function (item) {
+                  var isVideo = item.el && item.el.hasClass("mfp-iframe");
+                  item.type = isVideo && isWebAddress(item.src) ? "iframe" : "image";
+                  if (isVideo && item.type !== "iframe") {
+                     item.src = "";
+                  }
+               },
                markupParse: function (template, values, item) {
                   if (item.el.attr("title") !== "") {
                      values.title = item.el.attr("title");
@@ -321,10 +393,14 @@ jQuery(window).on("elementor/frontend/init", function () {
          // filter
          $scope.on("click", ".control", function () {
             var $this = $(this);
-            buttonFilter = $(this).attr("data-filter");
+            var activeFilter = parseGalleryFilter($this.attr("data-filter"));
+            if (!activeFilter) {
+               return;
+            }
+            buttonFilter = $this.attr("data-filter");
             let initData = $(
                ".eael-filter-gallery-container .eael-filterable-gallery-item-wrap" +
-                  buttonFilter,
+                  galleryFilterSelector(activeFilter),
                $scope
             ).length;
             let $tspan = $scope.find("#fg-filter-trigger > span");
@@ -344,9 +420,9 @@ jQuery(window).on("elementor/frontend/init", function () {
 
                if (item_found < $images_per_page) {
                   for (const [index, item] of fg_items.entries()) {
-                     if (buttonFilter !== "" && buttonFilter !== "*") {
+                     if (!activeFilter.all) {
                         let element = $($(item)[0]);
-                        if (element.is(buttonFilter)) {
+                        if (galleryItemMatches(element, activeFilter)) {
                            ++item_found;
                            $items.push($(item)[0]);
                            index_list.push(index);
@@ -426,7 +502,9 @@ jQuery(window).on("elementor/frontend/init", function () {
                // $('.eael-filterable-gallery-item-wrap .eael-magnific-link-clone').removeClass('active').addClass('active');
             } else {
                // $('.eael-filterable-gallery-item-wrap .eael-magnific-link-clone').removeClass('active');
-               $(buttonFilter + " .eael-magnific-link").addClass("active");
+               $(
+                  galleryFilterSelector(activeFilter) + " .eael-magnific-link"
+               ).addClass("active");
             }
             manageNotFoundDiv($isotope_gallery, $scope, $);
             scrollToTop();
@@ -537,12 +615,14 @@ jQuery(window).on("elementor/frontend/init", function () {
             if (filter_name === undefined) {
                filter_name = "*";
             }
+            var loadFilter =
+               filter_name === "" ? null : parseGalleryFilter(filter_name);
 
             let item_found = 0;
             let index_list = [];
             for (const [index, item] of fg_items.entries()) {
                let element = $($(item)[0]);
-               if (element.is(filter_name)) {
+               if (galleryItemMatches(element, loadFilter)) {
                   ++item_found;
                   $items.push($(item)[0]);
                   index_list.push(index);
@@ -649,10 +729,16 @@ jQuery(window).on("elementor/frontend/init", function () {
          // is used (not isotope) because it is realm-safe.
          var applyFilter = function (filter) {
             var $items = $scope.find(".eael-filterable-gallery-item-wrap");
-            if (!filter || filter === "*") {
+            var parsed = parseGalleryFilter(filter);
+            if (parsed && parsed.all) {
                $items.css("display", "");
             } else {
-               $items.css("display", "none").filter(filter).css("display", "");
+               $items
+                  .css("display", "none")
+                  .filter(function () {
+                     return galleryItemMatches(this, parsed);
+                  })
+                  .css("display", "");
             }
          };
 

@@ -3,6 +3,37 @@ eael.hooks.addAction("init", "ea", () => {
         return false;
     }
 
+    /**
+     * The address to send a logged-in visitor to, or null. Only http(s)
+     * addresses on this site or on a host from `localize.redirect_hosts`
+     * (the hosts wp_validate_redirect() accepts) are used.
+     */
+    const getRedirectAddress = function (value) {
+        if (typeof value !== 'string' || value.trim() === '') {
+            return null;
+        }
+
+        let url;
+        try {
+            url = new URL(value, window.location.href);
+        } catch (e) {
+            return null;
+        }
+
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            return null;
+        }
+
+        const hostname = url.hostname.toLowerCase();
+        const hosts = (typeof localize !== 'undefined' && Array.isArray(localize.redirect_hosts)) ? localize.redirect_hosts : [];
+
+        if (hostname !== window.location.hostname.toLowerCase() && hosts.indexOf(hostname) === -1) {
+            return null;
+        }
+
+        return url.href;
+    };
+
     const EALoginRegister = function ($scope, $) {
 
         const $wrap = $scope.find('.eael-login-registration-wrapper');// cache wrapper
@@ -40,8 +71,9 @@ eael.hooks.addAction("init", "ea", () => {
         let registerRecaptchaNode = document.getElementById('register-recaptcha-node-' + widgetId);
         let lostpasswordRecaptchaNode = document.getElementById('lostpassword-recaptcha-node-' + widgetId);
                 
-        if ( loggedInLocation !== undefined && loggedInLocation !== '' ) {
-            location.replace(loggedInLocation);
+        const loggedInRedirect = getRedirectAddress(loggedInLocation);
+        if ( loggedInRedirect ) {
+            location.replace(loggedInRedirect);
         }
         if ('form' === $regLinkAction.data('action')) {
             $regLinkAction.on('click', function (e) {
