@@ -70,55 +70,103 @@ jQuery(window).on("elementor/frontend/init", function () {
 
       PositionStickyPlayer(eaelsvPosition, eaelsvHeight, eaelsvWidth);
 
-      var playerMedia = eaelsvPlayerMedia( element[0], "eaelsv-player-" + $scope.data("id") );
+      var playerId = "eaelsv-player-" + $scope.data("id");
+      var playerMedia = eaelsvPlayerMedia( element[0], playerId );
 
       if ( ! playerMedia ) {
         return;
       }
 
-      var playerAbc = new Plyr( playerMedia, eaelsvPlyrOptions( playerMedia ) );
-
-      players.push( playerAbc );
-
-      // If element is Sticky video
-      if (overlay === "no") {
-        // If autoplay is enable
-        // previous condition if ('yes' === autoplay && sticky === 'yes')
-        if (sticky === "yes") {
-          eaelsvDomHeight = GetDomElementHeight(element);
-          element.attr("id", "videobox");
-
-          videoIsActive = "on";
-
-          // When play event is cliked
-          // Do the sticky process
-          PlayerPlay(playerAbc, element);
-        }
+      // YouTube and Vimeo load nothing until the visitor has given the consent they
+      // need (see _video-consent.js). Self-hosted videos need none.
+      var videoConsent = window.eael && eael.videoConsent;
+      var consentSettings = element.data("video-consent") || {};
+      var consentService = videoConsent ? videoConsent.serviceForProvider( playerMedia.getAttribute("data-plyr-provider") ) : null;
+      var checkConsent = !!consentService && !elementorFrontend.isEditMode();
+      var consentNamespace = $scope.data("eaelVideoConsentNs");
+      if ( checkConsent && ! consentNamespace ) {
+        consentNamespace = videoConsent.namespace();
+        $scope.data("eaelVideoConsentNs", consentNamespace);
       }
-      // Overlay Operation Started
-      if (overlay === "yes" && autoplay === "yes") {
-        var ovrlyElmnt = element.prev();
-        videoIsActive = "off";
+      var eventNamespace = consentNamespace || ".eaelsv" + playerId;
 
-        $(".eael-sticky-video-wrapper > i").hide();
-        ovrlyElmnt.css("display", "none");
-        playerAbc.play();
+      // Read once: Plyr's own reading of data-plyr-config is turned off by
+      // eaelsvPlyrOptions(), which removes the attribute.
+      var plyrOptions = eaelsvPlyrOptions( playerMedia );
+      var playerAbc = null;
 
-        if (sticky === "yes") {
-          eaelsvDomHeight = GetDomElementHeight(element);
-          element.attr("id", "videobox");
-          videoIsActive = "on";
-          // When play event is cliked
-          // Do the sticky process
-          PlayerPlay(playerAbc, element);
+      function isBlocked() {
+        return checkConsent && videoConsent.isBlocked( consentService, consentSettings, { widget: "sticky-video", element: element } );
+      }
+
+      function overlayElement() {
+        return overlay === "yes" ? element.prev() : $();
+      }
+
+      function showConsentPanel() {
+        var $panel = element.children(".eael-video-consent");
+        if ( ! $panel.length ) {
+          $panel = $('<div class="eael-video-consent" role="status"><p></p><button type="button"></button></div>').appendTo(element);
         }
-      } else if (overlay === "yes") {
-        var ovrlyElmnt = element.prev();
-        videoIsActive = "off";
-        $(ovrlyElmnt).on("click", function () {
+        element.addClass("eael-video-consent-blocked");
+        videoConsent.fillPanel( $panel, consentSettings );
+
+        // The overlay image still covers the panel; a click only uncovers it.
+        overlayElement()
+          .off("click" + eventNamespace)
+          .on("click" + eventNamespace, function () {
+            $(this).css("display", "none");
+            $scope.find(".eael-sticky-video-wrapper > i").hide();
+          });
+      }
+
+      function hideConsentPanel() {
+        element.removeClass("eael-video-consent-blocked").children(".eael-video-consent").remove();
+        overlayElement().off("click" + eventNamespace);
+      }
+
+      // late: the player is created after the page loaded, once consent arrived. It
+      // never starts by itself then, whatever the Autoplay setting says.
+      function initPlayer(late) {
+        var media = late ? eaelsvPlayerMedia( element[0], playerId ) : playerMedia;
+        if ( ! media ) {
+          return;
+        }
+
+        var options = $.extend( true, {}, plyrOptions );
+        var autoplayNow = autoplay === "yes" && ! late;
+        if ( late ) {
+          options.autoplay = false;
+        }
+
+        playerAbc = new Plyr( media, options );
+
+        players.push( playerAbc );
+
+        // If element is Sticky video
+        if (overlay === "no") {
+          // If autoplay is enable
+          // previous condition if ('yes' === autoplay && sticky === 'yes')
+          if (sticky === "yes") {
+            eaelsvDomHeight = GetDomElementHeight(element);
+            element.attr("id", "videobox");
+
+            videoIsActive = "on";
+
+            // When play event is cliked
+            // Do the sticky process
+            PlayerPlay(playerAbc, element);
+          }
+        }
+        // Overlay Operation Started
+        if (overlay === "yes" && autoplayNow) {
+          var ovrlyElmnt = element.prev();
+          videoIsActive = "off";
+
           $(".eael-sticky-video-wrapper > i").hide();
-          $(this).css("display", "none");
+          ovrlyElmnt.css("display", "none");
           playerAbc.play();
+
           if (sticky === "yes") {
             eaelsvDomHeight = GetDomElementHeight(element);
             element.attr("id", "videobox");
@@ -127,26 +175,86 @@ jQuery(window).on("elementor/frontend/init", function () {
             // Do the sticky process
             PlayerPlay(playerAbc, element);
           }
+        } else if (overlay === "yes") {
+          var ovrlyElmnt = element.prev();
+          var player = playerAbc;
+          videoIsActive = "off";
+          // An overlay a visitor already clicked away while the video was blocked
+          // stays away: the Plyr player is in sight and plays on a click.
+          if (late && ovrlyElmnt.css("display") === "none") {
+            if (sticky === "yes") {
+              eaelsvDomHeight = GetDomElementHeight(element);
+              element.attr("id", "videobox");
+              PlayerPlay(player, element);
+            }
+          } else {
+            $(ovrlyElmnt).off("click" + eventNamespace).on("click" + eventNamespace, function () {
+              $(".eael-sticky-video-wrapper > i").hide();
+              $(this).css("display", "none");
+              player.play();
+              if (sticky === "yes") {
+                eaelsvDomHeight = GetDomElementHeight(element);
+                element.attr("id", "videobox");
+                videoIsActive = "on";
+                // When play event is cliked
+                // Do the sticky process
+                PlayerPlay(player, element);
+              }
+            });
+          }
+        }
+
+        playerAbc.on("pause", function (event) {
+          videoIsActive = "off";
         });
+
+        playerAbc.on("play", function (event) {
+          element
+            .closest(".eael-sticky-video-player2")
+            .find(".plyr__poster")
+            .hide();
+
+          videoIsActive = "on";
+        });
+
+        setWrapperHeight();
       }
 
-      playerAbc.on("pause", function (event) {
-        videoIsActive = "off";
-      });
+      // Consent withdrawn while the player exists (Complianz reloads the page for
+      // marketing, not for statistics): remove the player again.
+      function destroyPlayer() {
+        var player = playerAbc;
+        var index = players.indexOf(player);
+        if (index > -1) {
+          players.splice(index, 1);
+        }
+        playerAbc = null;
+        player.pause();
+        // Plyr ignores destroy() until the provider reports ready; the blocked
+        // state hides the player meanwhile.
+        if (player.ready) {
+          player.destroy();
+        } else {
+          player.on("ready", function () {
+            player.destroy();
+          });
+        }
 
-      playerAbc.on("play", function (event) {
-        element
-          .closest(".eael-sticky-video-player2")
-          .find(".plyr__poster")
-          .hide();
+        if (element.attr("id") === "videobox") {
+          element.removeAttr("id").removeClass("out").addClass("in").removeAttr("style");
+          $(".eaelsv-sticky-player-close", $scope).hide();
+          videoIsActive = "off";
+        }
+        showConsentPanel();
+        setWrapperHeight();
+      }
 
-        videoIsActive = "on";
-      });
-
-      $(".eaelsv-sticky-player-close").on("click", function () {
+      $(".eaelsv-sticky-player-close").off("click" + eventNamespace).on("click" + eventNamespace, function () {
         element.removeClass("out").addClass("in");
         $(".eael-sticky-video-player2").removeAttr("style");
-        playerAbc.pause();
+        if (playerAbc) {
+          playerAbc.pause();
+        }
         videoIsActive = "off";
       });
 
@@ -155,8 +263,33 @@ jQuery(window).on("elementor/frontend/init", function () {
           element.parent()[0].style.setProperty("height", element.height() + "px", "important");
         }
       };
+
+      if (isBlocked()) {
+        showConsentPanel();
+      } else {
+        initPlayer(false);
+      }
+
+      if (checkConsent) {
+        videoConsent.onChange(consentNamespace, function () {
+          if (playerAbc) {
+            if (isBlocked()) {
+              destroyPlayer();
+            }
+            return;
+          }
+          if (isBlocked()) {
+            // Still blocked: refresh the text once a late Complianz script is ready.
+            showConsentPanel();
+          } else {
+            hideConsentPanel();
+            initPlayer(true);
+          }
+        });
+      }
+
       setWrapperHeight();
-      $(window).resize(setWrapperHeight);
+      $(window).off("resize" + eventNamespace).on("resize" + eventNamespace, setWrapperHeight);
     }
   );
 });

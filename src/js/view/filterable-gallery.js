@@ -29,32 +29,6 @@ jQuery(window).on("elementor/frontend/init", function () {
       return items;
    }
 
-   var videoConsentInstances = 0;
-
-   // Which consent a lightbox video needs before its player may load, in
-   // Complianz terms (service + category), or null when it needs none.
-   function getVideoConsentService(src) {
-      var url;
-      try {
-         url = new URL(src, document.baseURI);
-      } catch (error) {
-         return null;
-      }
-
-      var host = url.hostname.toLowerCase();
-      if (/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/.test(host)) {
-         return { service: "youtube", category: "marketing" };
-      }
-      if (/(^|\.)vimeo\.com$/.test(host)) {
-         // Complianz lets Vimeo with Do Not Track through without consent.
-         var dnt = url.searchParams.get("dnt");
-         return dnt === "1" || dnt === "true"
-            ? null
-            : { service: "vimeo", category: "statistics" };
-      }
-      return null;
-   }
-
    // A YouTube or Vimeo embed URL with only its first "?" kept, every later one
    // turned into "&". Other URLs are left as they are: "?" is valid in a query.
    function fixEmbedQuery(src) {
@@ -63,16 +37,6 @@ jQuery(window).on("elementor/frontend/init", function () {
       }
       var start = src.indexOf("?");
       return start === -1 ? src : src.slice(0, start + 1) + src.slice(start + 1).replace(/\?/g, "&");
-   }
-
-   function hasComplianzConsent(consent) {
-      if (typeof window.cmplz_has_service_consent === "function") {
-         return window.cmplz_has_service_consent(consent.service, consent.category) === true;
-      }
-      if (typeof window.cmplz_has_consent === "function") {
-         return window.cmplz_has_consent(consent.category) === true;
-      }
-      return false;
    }
 
    function manageNotFoundDiv($isotope_gallery, $scope, $) {
@@ -251,44 +215,52 @@ jQuery(window).on("elementor/frontend/init", function () {
             },
          });
 
-         var videoConsent = $settings.video_consent || {};
+         var videoConsentSettings = $settings.video_consent || {};
+         var videoConsent = window.eael && eael.videoConsent;
 
          // Blocked: the visitor has not given the consent this video needs.
          // Checked on every opening, never cached, so a later choice counts.
          function isVideoBlocked(src) {
-            var consent = getVideoConsentService(src);
-            var blocked = !!consent &&
-               (videoConsent.required === true || typeof window.cmplz_has_consent === "function") &&
-               !hasComplianzConsent(consent);
-            if (typeof eael !== "undefined" && eael.hooks) {
-               blocked = eael.hooks.applyFilters("eael.filterableGallery.videoBlocked", blocked, src, consent, $scope);
-            }
-            return !!blocked;
+            return !!videoConsent && videoConsent.isBlocked(
+               videoConsent.serviceForUrl(src),
+               videoConsentSettings,
+               { widget: "filterable-gallery", element: $scope, src: src }
+            );
+         }
+
+         function fillConsentPanel($panel) {
+            videoConsent.fillPanel($panel, videoConsentSettings, function () {
+               $.magnificPopup.close();
+            });
          }
 
          // One set of listeners per widget element, also when Elementor runs
          // the handler again on it.
          var consentNamespace = $scope.data("eaelVideoConsentNs");
-         if (!consentNamespace) {
-            consentNamespace = ".eaelFgConsent" + ++videoConsentInstances;
+         if (videoConsent && !consentNamespace) {
+            consentNamespace = videoConsent.namespace();
             $scope.data("eaelVideoConsentNs", consentNamespace);
          }
-         $(document)
-            .off(consentNamespace)
-            .on(
-               ["cmplz_status_change", "cmplz_status_change_service", "cmplz_revoke"]
-                  .map(function (name) { return name + consentNamespace; })
-                  .join(" "),
-               function () {
-                  // Consent withdrawn while a player of this gallery is open.
-                  var popup = $.magnificPopup.instance;
-                  var item = popup && popup.isOpen ? popup.currItem : null;
-                  if (item && item.el && $.contains($scope[0], item.el[0]) &&
-                     item.el.hasClass("video-popup") && isVideoBlocked(item.src)) {
+         if (videoConsent) {
+            videoConsent.onChange(consentNamespace, function () {
+               var popup = $.magnificPopup.instance;
+               var item = popup && popup.isOpen ? popup.currItem : null;
+               if (!item || !item.el || !$.contains($scope[0], item.el[0]) || !item.el.hasClass("video-popup")) {
+                  return;
+               }
+               var $scaler = popup.content ? popup.content.find(".mfp-iframe-scaler").addBack(".mfp-iframe-scaler") : $();
+               if (!$scaler.hasClass("eael-fg-consent-blocked")) {
+                  // Consent withdrawn while the player plays.
+                  if (isVideoBlocked(item.src)) {
                      popup.close();
                   }
+               } else {
+                  // The panel stays; its text follows a Complianz script that
+                  // finished loading after the panel opened.
+                  fillConsentPanel($scaler.find(".eael-fg-consent"));
                }
-            );
+            });
+         }
 
          // Popup
          $($scope).magnificPopup({
@@ -375,21 +347,7 @@ jQuery(window).on("elementor/frontend/init", function () {
                   template.toggleClass("eael-fg-consent-blocked", blocked);
                   if (blocked) {
                      values.iframe_src = "about:blank";
-                     var canManage = typeof window.cmplz_set_banner_status === "function";
-                     var $consent = template.find(".eael-fg-consent");
-                     $consent.find("p").text(
-                        canManage
-                           ? videoConsent.notice || "This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again."
-                           : videoConsent.unavailable || "Cookie preferences are still loading. Please close this window and try again."
-                     );
-                     $consent.find("button")
-                        .text(videoConsent.button || "Manage consent")
-                        .toggle(canManage)
-                        .off("click.eaelFgConsent")
-                        .on("click.eaelFgConsent", function () {
-                           $.magnificPopup.close();
-                           window.cmplz_set_banner_status("show");
-                        });
+                     fillConsentPanel(template.find(".eael-fg-consent"));
                   }
                },
                close: function () {
