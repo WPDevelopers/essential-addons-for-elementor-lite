@@ -6228,6 +6228,18 @@ msgstr ""
 msgid "Top Spacing"
 msgstr ""
 
+#: ../includes/Elements/Filterable_Gallery.php:4917
+msgid "This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again."
+msgstr ""
+
+#: ../includes/Elements/Filterable_Gallery.php:4918
+msgid "Cookie preferences are still loading. Please close this window and try again."
+msgstr ""
+
+#: ../includes/Elements/Filterable_Gallery.php:4919
+msgid "Manage consent"
+msgstr ""
+
 #: ../includes/Elements/Flip_Box.php:116
 msgid "Choose Event"
 msgstr ""
