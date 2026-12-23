@@ -195,6 +195,12 @@ $sizes: 10, 20, 25, 30, 33, 40, 50, 60, 66, 70, 75, 80, 90, 100;
             display: inline-block;
         }
 
+        // Native submit held while the form gets a fresh token.
+        &.eael-lr-btn-loading {
+            cursor: progress;
+            opacity: .7;
+        }
+
         .eael-lr-btn-icon {
             font-size: 1rem;
             color: #fff;

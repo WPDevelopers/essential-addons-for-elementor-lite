@@ -2232,6 +2232,10 @@ trait Ajax_Handler {
 	 * @return void
 	 */
 	public function eael_get_token() {
+		// The token is per visitor and short-lived: a CDN or proxy must never
+		// store it and hand it to someone else. (#1073)
+		nocache_headers();
+
 		$nonce = wp_create_nonce( 'essential-addons-elementor' );
 		if ( $nonce ) {
 			wp_send_json_success( [ 'nonce' => $nonce ] );

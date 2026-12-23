@@ -6780,9 +6780,13 @@ class Login_Register extends Widget_Base {
 			wp_enqueue_script('eael-recaptcha-v3');
 			wp_dequeue_script('eael-recaptcha');
         }
+
+		// AJAX submission is a Pro feature. A value saved while Pro was active
+		// must not tell the script to skip the native submit path once Pro is
+		// gone: nothing would handle the AJAX submit then. (#1073)
 		?>
         <div class="eael-login-registration-wrapper <?php echo empty( $form_image_id ) ? '' : esc_attr( 'has-illustration' ); ?>"
-             data-is-ajax="<?php echo esc_attr( $this->get_settings_for_display( 'enable_ajax' ) ); ?>"
+             data-is-ajax="<?php echo esc_attr( $this->pro_enabled ? $this->get_settings_for_display( 'enable_ajax' ) : '' ); ?>"
              data-widget-id="<?php echo esc_attr( $this->get_id() ); ?>"
              data-page-id="<?php echo esc_attr( $this->page_id ); ?>"
              data-recaptcha-sitekey="<?php echo esc_attr( get_option( 'eael_recaptcha_sitekey' ) ); ?>"

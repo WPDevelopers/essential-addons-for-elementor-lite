@@ -1,7 +1,24 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 eael.hooks.addAction("init", "ea", () => {
     if (eael.elementStatusCheck('eaelLoginRegister')) {
         return false;
     }
+
+    // The login forms keep the nonce printed by wp_nonce_field() so they
+    // work without JavaScript, but a cached page can carry an expired one.
+    // Put the fresh token in every form as soon as any code fetches it.
+    // Older Pro reads #eael-login-nonce for Google and Facebook login and
+    // asks for the token on load, so this keeps that working. (#1073)
+    const formNonceSelector = '#eael-login-nonce, #eael-register-nonce, #eael-lostpassword-nonce, #eael-resetpassword-nonce';
+    let formNonceRefreshed = false;
+    const fillFormNonces = function (nonce) {
+        if (nonce) {
+            jQuery(formNonceSelector).val(nonce);
+            formNonceRefreshed = true;
+        }
+    };
+    eael.hooks.addAction("nonce.refreshed", "ea", fillFormNonces);
 
     const EALoginRegister = function ($scope, $) {
 
@@ -132,7 +149,7 @@ eael.hooks.addAction("init", "ea", () => {
             let fieldType = $selector.attr('type') === 'text' ? 'password' : 'text';
             $selector.attr('type', fieldType);
             
-            $icon = $selector.parent().find('span');
+            let $icon = $selector.parent().find('span');
             if( fieldType === 'password' ){
                 $icon.removeClass('dashicons-hidden').addClass('dashicons-visibility');
             }else {
@@ -174,21 +191,73 @@ eael.hooks.addAction("init", "ea", () => {
                 },100);
             }
 
-            //
-            let eaelGetTokenPromise = new Promise(function (eaelGetTokenResolve, eaelGetTokenReject) {
-                eael.getToken();
+            // Fetch a fresh token on the visitor's first interaction with
+            // the widget rather than on load, so a page view alone costs no
+            // admin-ajax request. Typing the credentials gives the request
+            // time to finish before the form is submitted. A form shown
+            // after the token arrived (a popup) gets it at once. (#1073)
+            const refreshFormNonces = function () {
+                return eaelGetNonce().then(fillFormNonces);
+            };
 
-                let interval = setInterval(function () {
-                    if (eael.noncegenerated === true && typeof localize.nonce !== 'undefined') {
-                        eaelGetTokenResolve(localize.nonce);
-                        clearInterval(interval);
+            if (eael.noncegenerated && localize.nonce) {
+                fillFormNonces(localize.nonce);
+            }
+
+            $scope.one('focusin pointerdown', refreshFormNonces);
+
+            // Without Pro AJAX the forms post natively. A visitor whose
+            // browser autofilled the form can submit before the token
+            // request above finishes, sending the expired nonce. Hold that
+            // submit until the token arrives, then submit again with the
+            // same button so its name (eael-login-submit and the like, which
+            // the server reads) is still posted. If the request fails, the
+            // form goes with the nonce it has. (#1073)
+            if (!isProAndAjaxEnabled) {
+                $scope.find('form.eael-lr-form').on('submit', function (e) {
+                    if (formNonceRefreshed || e.isDefaultPrevented()) {
+                        return;
                     }
-                }, 100);
-            });
 
-            eaelGetTokenPromise.then(function (updatedNonce) {
-                $('#eael-login-nonce, #eael-register-nonce, #eael-lostpassword-nonce, #eael-resetpassword-nonce').val(updatedNonce);
-            });
+                    e.preventDefault();
+
+                    const form = this;
+                    const submitter = e.originalEvent && e.originalEvent.submitter;
+                    const button = submitter && submitter.name && submitter.form === form
+                        ? submitter
+                        : $(form).find('[type="submit"][name]').get(0);
+
+                    // Show that the form is waiting: the token request can
+                    // take up to 15 seconds when admin-ajax.php is slow.
+                    // Disabling the button also stops a second click from
+                    // holding the form again. The spinner exists only when
+                    // Pro's Show Spinner option is on. (#1073)
+                    const $button = $(button);
+                    const $spinner = $(form).find('.eael-lr-form-loader');
+                    $button.prop('disabled', true).attr('aria-busy', 'true').addClass('eael-lr-btn-loading');
+                    $spinner.show();
+
+                    refreshFormNonces().then(function () {
+                        // Never hold the form twice, even if the request failed.
+                        formNonceRefreshed = true;
+
+                        // A disabled button is not posted, so enable it
+                        // before submitting with it.
+                        $button.prop('disabled', false).removeAttr('aria-busy').removeClass('eael-lr-btn-loading');
+                        $spinner.hide();
+
+                        if (button && typeof form.requestSubmit === 'function') {
+                            form.requestSubmit(button);
+                            return;
+                        }
+
+                        if (button) {
+                            $('<input type="hidden">').attr('name', button.name).val(button.value || '').appendTo(form);
+                        }
+                        HTMLFormElement.prototype.submit.call(form);
+                    });
+                });
+            }
 
             if(!isProAndAjaxEnabled){
                 let isRecaptchaVersion3 = false;
