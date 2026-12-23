@@ -817,6 +817,15 @@ class Sticky_Video extends Widget_Base
             ]
         );
 
+        // YouTube and Vimeo players are created in JS, so a consent plugin cannot block
+        // them in the page HTML: the script waits for consent itself.
+        if ( in_array( $settings['eael_video_source'], [ 'youtube', 'vimeo' ], true ) ) {
+            $video_consent = Helper::eael_video_consent_settings( 'sticky-video', $settings );
+            if ( $video_consent ) {
+                $this->add_render_attribute( 'esvp_overlay_wrapper2', 'data-video-consent', wp_json_encode( $video_consent ) );
+            }
+        }
+
         echo '<div '; $this->print_render_attribute_string('esvp_overlay_wrapper2'); echo '>';
                 //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo $eaelsvPlayer . '
