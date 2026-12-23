@@ -42,3 +42,17 @@ add_filter(
 	10,
 	2
 );
+
+// Filterable Gallery: a widget with the CSS class eael-e2e-video-consent renders as if
+// Complianz were active, so the consent specs run without installing it.
+add_filter(
+	'eael/filterable-gallery/video-consent',
+	function ( $consent, $settings ) {
+		if ( false !== strpos( (string) ( $settings['_css_classes'] ?? '' ), 'eael-e2e-video-consent' ) ) {
+			return [ 'required' => true ];
+		}
+		return $consent;
+	},
+	10,
+	2
+);
