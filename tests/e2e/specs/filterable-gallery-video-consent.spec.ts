@@ -187,7 +187,8 @@ test.describe( 'Filterable Gallery video consent', () => {
 		await expect( player( page ) ).toHaveAttribute( 'src', 'about:blank' );
 		await page.locator( '.mfp-arrow-right' ).click();
 		await expect( scaler( page ) ).not.toHaveClass( /eael-fg-consent-blocked/ );
-		await expect( player( page ) ).toHaveAttribute( 'src', /vimeo\.com\/video\/235215203/ );
+		// dnt=1 reaches Vimeo as its own parameter, not as "dnt=1?autoplay=1".
+		await expect( player( page ) ).toHaveAttribute( 'src', /player\.vimeo\.com\/video\/235215203\?dnt=1&autoplay=1$/ );
 	} );
 
 	test( 'vertical layout survives arrow navigation', async ( { page } ) => {

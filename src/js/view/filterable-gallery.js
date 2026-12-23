@@ -55,6 +55,16 @@ jQuery(window).on("elementor/frontend/init", function () {
       return null;
    }
 
+   // A YouTube or Vimeo embed URL with only its first "?" kept, every later one
+   // turned into "&". Other URLs are left as they are: "?" is valid in a query.
+   function fixEmbedQuery(src) {
+      if (typeof src !== "string" || !/^(https?:)?\/\/(www\.youtube\.com\/embed|player\.vimeo\.com\/video)\//.test(src)) {
+         return src;
+      }
+      var start = src.indexOf("?");
+      return start === -1 ? src : src.slice(0, start + 1) + src.slice(start + 1).replace(/\?/g, "&");
+   }
+
    function hasComplianzConsent(consent) {
       if (typeof window.cmplz_has_service_consent === "function") {
          return window.cmplz_has_service_consent(consent.service, consent.category) === true;
@@ -349,10 +359,19 @@ jQuery(window).on("elementor/frontend/init", function () {
                      );
                   }
 
+                  // Magnific adds "?autoplay=1" to the video id it cuts from the
+                  // link, so a Vimeo link with its own query (Privacy Mode adds
+                  // dnt=1) became "?dnt=1?autoplay=1": Vimeo read dnt as
+                  // "1?autoplay=1". Join the queries with "&".
+                  if (item.el.hasClass("video-popup")) {
+                     values.iframe_src = fixEmbedQuery(values.iframe_src);
+                  }
+
                   // Magnific runs this before it sets the iframe src, on a click
                   // and on gallery navigation alike: a blocked video gets a blank
-                  // iframe, so no request reaches YouTube or Vimeo.
-                  var blocked = item.el.hasClass("video-popup") && isVideoBlocked(item.src);
+                  // iframe, so no request reaches YouTube or Vimeo. The check reads
+                  // the URL the player loads, not the link.
+                  var blocked = item.el.hasClass("video-popup") && isVideoBlocked(values.iframe_src);
                   template.toggleClass("eael-fg-consent-blocked", blocked);
                   if (blocked) {
                      values.iframe_src = "about:blank";
