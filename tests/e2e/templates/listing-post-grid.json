@@ -1,0 +1,11 @@
+[
+  { "id": "ea46a001", "elType": "section", "settings": [], "elements": [
+    { "id": "ea46a002", "elType": "column", "settings": { "_column_size": 100 }, "elements": [
+      { "id": "ea46a003", "elType": "widget", "widgetType": "eael-post-grid", "settings": {
+        "post_type": "post", "category_ids": [ "__EAEL_E2E_CAT__" ], "posts_per_page": 1,
+        "eael_post_grid_preset_style": "one", "eael_show_meta": "yes", "eael_show_author": "yes",
+        "eael_show_excerpt": "yes", "orderby": "date", "order": "desc"
+      }, "elements": [] }
+    ] }
+  ] }
+]

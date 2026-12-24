@@ -65,6 +65,9 @@ wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-sticky-video.php" --allow-ro
 echo "==> Creating form integration pages..."
 wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-forms.php" "$TEMPLATE_DIR" --allow-root
 
+echo "==> Creating listing-widget output pages..."
+wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-listing-shortcode.php" "$TEMPLATE_DIR" --allow-root
+
 echo "==> Flushing Elementor CSS..."
 wp elementor flush-css --allow-root 2>/dev/null || true
 wp eval-file "$PLUGIN_DIR/tests/e2e/utils/seed-woo-load-more.php" --allow-root
