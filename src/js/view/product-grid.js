@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 eael.hooks.addAction("init", "ea", () => {
 	const productGrid = function ($scope, $) {
 		eael.hooks.doAction("quickViewAddMarkup",$scope,$);
@@ -199,7 +201,16 @@ eael.hooks.addAction("init", "ea", () => {
 				widgetclass = ".elementor-element-" + widgetid,
 				template_info = navClass.data("template");
 
-			$.ajax({
+			// A page change is already loading: ignore repeat clicks.
+			if ($(widgetclass).hasClass("eael-product-loader")) {
+				return;
+			}
+
+			// Show the loader now, not when the request starts: on a cached
+			// page the first click waits for a fresh token first. (#1073)
+			$(widgetclass).addClass("eael-product-loader");
+
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {
@@ -209,11 +220,8 @@ eael.hooks.addAction("init", "ea", () => {
 					args: args,
 					widget_id: widgetid,
 					page_id: pageid,
-					security: localize.nonce,
+					security: eaelNonce,
 					templateInfo: template_info,
-				},
-				beforeSend: function () {
-					$(widgetclass).addClass("eael-product-loader");
 				},
 				success: function (response) {
 					$(widgetclass + " .eael-product-grid .products").html(response);
@@ -229,9 +237,9 @@ eael.hooks.addAction("init", "ea", () => {
 				complete: function () {
 					$(widgetclass).removeClass("eael-product-loader");
 				},
-			});
+			}));
 
-			$.ajax({
+			eaelGetNonce().then((eaelNonce) => void $.ajax({
 				url: ajax_url,
 				type: "post",
 				data: {
@@ -241,7 +249,7 @@ eael.hooks.addAction("init", "ea", () => {
 					args: args,
 					widget_id: widgetid,
 					page_id: pageid,
-					security: localize.nonce,
+					security: eaelNonce,
 					template_name: template_info.name,
 				},
 
@@ -254,7 +262,7 @@ eael.hooks.addAction("init", "ea", () => {
 						scrollTop: $(widgetclass + " .eael-product-grid").offset().top - 50
 					}, 500);
 				},
-			});
+			}));
 		});
 
 		eael.hooks.doAction("quickViewPopupViewInit",$scope,$);
@@ -281,7 +289,7 @@ eael.hooks.addAction("init", "ea", () => {
 		}
 
 		// Secondary Image Hover functionality
-		let dataSrc = dataSrcHover = srcset = srcsetHover = '';
+		let dataSrc = '', dataSrcHover = '', srcset = '', srcsetHover = '';
 		$(document).on("mouseover", ".eael-product-wrap", function () {
 			var currentDevice = $('body').attr('data-elementor-device-mode');
 			var is_enabled = $scope.find(".products.eael-post-appender").attr('data-ssi-'+currentDevice);
