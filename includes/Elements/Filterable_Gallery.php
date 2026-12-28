@@ -4905,6 +4905,21 @@ class Filterable_Gallery extends Widget_Base
             'mobile_scroll_offset' => isset( $settings['eael_fg_mobile_scroll_offset'] ) ? (int) $settings['eael_fg_mobile_scroll_offset'] : 0,
         ];
         
+        // A consent plugin is detected here, but the visitor's choice is read in the
+        // browser: a cached page must never carry another visitor's decision.
+        $video_consent = apply_filters(
+            'eael/filterable-gallery/video-consent',
+            defined( 'CMPLZ_VERSION' ) ? [ 'required' => true ] : [],
+            $settings
+        );
+        if ( is_array( $video_consent ) && ! empty( $video_consent['required'] ) ) {
+            $gallery_settings['video_consent'] = array_merge( [
+                'notice'      => __( 'This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again.', 'essential-addons-for-elementor-lite' ),
+                'unavailable' => __( 'Cookie preferences are still loading. Please close this window and try again.', 'essential-addons-for-elementor-lite' ),
+                'button'      => __( 'Manage consent', 'essential-addons-for-elementor-lite' ),
+            ], $video_consent, [ 'required' => true ] );
+        }
+
         if ( Plugin::$instance->editor->is_edit_mode()) {
             $gallery_settings['post_id'] =  Plugin::$instance->editor->get_post_id();
         } else {
