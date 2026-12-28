@@ -167,6 +167,8 @@ class Bootstrap
         add_action('elementor/editor/before_enqueue_scripts', [$this, 'editor_enqueue_scripts']);
         add_action('elementor/frontend/before_register_scripts', [$this, 'frontend_enqueue_scripts']);
 
+        add_filter('elementor/widget/render_content', [$this, 'eael_encode_listing_shortcode_brackets'], 10, 2);
+
         // Generator
 
 	    $this->init_ajax_hooks();
