@@ -236,6 +236,10 @@
 .eael-lr-form-wrapper .eael-lr-btn.eael-lr-btn-inline {
   display: inline-block;
 }
+.eael-lr-form-wrapper .eael-lr-btn.eael-lr-btn-loading {
+  cursor: progress;
+  opacity: 0.7;
+}
 .eael-lr-form-wrapper .eael-lr-btn .eael-lr-btn-icon {
   font-size: 1rem;
   color: #fff;

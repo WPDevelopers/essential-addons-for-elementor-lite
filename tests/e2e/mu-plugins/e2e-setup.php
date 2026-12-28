@@ -42,3 +42,18 @@ add_filter(
 	10,
 	2
 );
+
+// Video consent (Filterable Gallery, Sticky Video): a widget with the CSS class
+// eael-e2e-video-consent renders as if Complianz were active, so the consent specs run
+// without installing it.
+add_filter(
+	'eael/video-consent',
+	function ( $consent, $widget, $settings ) {
+		if ( false !== strpos( (string) ( $settings['_css_classes'] ?? '' ), 'eael-e2e-video-consent' ) ) {
+			return [ 'required' => true ];
+		}
+		return $consent;
+	},
+	10,
+	3
+);

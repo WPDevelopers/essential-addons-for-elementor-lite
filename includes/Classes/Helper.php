@@ -3202,4 +3202,52 @@ class Helper
 
 		return $acf_sub_fields_by_repeater;
 	}
+
+	/**
+	 * Cookie consent settings for a widget that loads YouTube or Vimeo players from
+	 * JavaScript, or an empty array when no consent plugin asks for consent.
+	 *
+	 * Only the consent plugin is detected here. The visitor's choice is read in the
+	 * browser (see src/js/view/_video-consent.js), so a cached page never carries
+	 * another visitor's decision.
+	 *
+	 * @param string $widget   Widget slug, e.g. 'filterable-gallery' or 'sticky-video'.
+	 * @param array  $settings Widget settings.
+	 *
+	 * @return array
+	 */
+	public static function eael_video_consent_settings( $widget, $settings ) {
+		/**
+		 * Filters whether a widget's YouTube and Vimeo players wait for cookie consent.
+		 *
+		 * Return [ 'required' => true ] (optionally with 'notice', 'unavailable' and
+		 * 'button' texts) to turn the check on for a consent plugin other than Complianz.
+		 * The browser side is decided by the eael.videoConsent.blocked JS filter.
+		 *
+		 * @param array  $consent  [ 'required' => true ] when Complianz is active, else [].
+		 * @param string $widget   Widget slug.
+		 * @param array  $settings Widget settings.
+		 */
+		$consent = apply_filters( 'eael/video-consent', defined( 'CMPLZ_VERSION' ) ? [ 'required' => true ] : [], $widget, $settings );
+
+		if ( ! is_array( $consent ) || empty( $consent['required'] ) ) {
+			return [];
+		}
+
+		// A lightbox closes for the consent banner, so the visitor opens the video again;
+		// an inline player (Sticky Video) appears by itself once consent is given.
+		$notice = 'filterable-gallery' === $widget
+			? __( 'This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again.', 'essential-addons-for-elementor-lite' )
+			: __( 'This video is blocked until you accept the matching cookies. It loads as soon as you accept them in the consent settings.', 'essential-addons-for-elementor-lite' );
+
+		return array_merge(
+			[
+				'notice'      => $notice,
+				'unavailable' => __( 'Cookie preferences are still loading. Please close this window and try again.', 'essential-addons-for-elementor-lite' ),
+				'button'      => __( 'Manage consent', 'essential-addons-for-elementor-lite' ),
+			],
+			$consent,
+			[ 'required' => true ]
+		);
+	}
 }
