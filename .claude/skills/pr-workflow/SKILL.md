@@ -106,12 +106,45 @@ Also refuse `git push --force` to any shared branch. `--force-with-lease` to you
 
 ## Phase 7 — Create the PR
 
+### Write the QA hand-off
+
+QA tests from the PR body alone, so the body must say everything QA needs. Write it from the diff and from the callers of the changed code (read them; don't guess), not from memory.
+
+- **Change from the user's side:** which widget, extension, setting or page behaves differently, before and after.
+- **Setup:** plugins and versions (Lite only, Lite + Pro, older Pro with the new Lite when shared code changed), settings to turn on, data or API keys needed, cache to clear (EA dashboard > Tools > "Regenerate Assets", page cache or CDN).
+- **Test steps:** one block per change. Give numbered steps and the expected result for each step.
+- **Regression checks:** the normal use of every place that calls the changed code, so QA confirms nothing else broke.
+- **Not tested by dev (QA must check):** everything the developer could not run, each with the reason. Typical items: real browsers and mobile, the Elementor editor and preview, multisite, third-party plugins or themes, payments or real external APIs, page cache or CDN, install from a zip, old data saved by earlier versions. Never leave this out silently: write "None" only if it is really none.
+- **Risks to watch:** side effects found while fixing, and where a break would show.
+- **Tested by dev:** what ran (e2e, unit, manual), where (wp-env, local site, browser) and the result.
+- **Pass / fail:** what counts as a pass, and what to send back.
+
+Use harmless test data only. Security fixes: the details go in the private PR only, never in a public PR, issue or comment.
+
 ```bash
 gh pr create --title "<type>: <summary>" --body "$(cat <<'EOF'
 ## Summary
 - <1–3 bullets — what changed and why>
 
-## Test Plan
+## QA Hand-off
+**Change from the user's side:** <widget / setting / page; before → after>
+
+**Setup:** <plugins + versions; settings; data / API keys; cache to clear>
+
+**Test steps**
+1. <step> → expected: <result>
+
+**Regression checks**
+- [ ] <caller / widget that uses the changed code: normal use still works>
+
+**Not tested by dev (QA must check)**
+- [ ] <item> (why dev could not test it)
+
+**Risks to watch:** <side effects, where a break would show>
+
+**Pass / fail:** <what counts as pass; what to send back>
+
+## Tested by Dev
 - [ ] <manual test step on http://localhost:8888>
 - [ ] `npm run test:e2e` green
 - [ ] Visually verified <widget / area> on test site

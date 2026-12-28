@@ -181,8 +181,11 @@ jQuery(window).on("elementor/frontend/init", function () {
             stagger: 30,
             transitionDuration: $settings.duration + "ms",
             isOriginLeft: !isRTL,
-            filter: function () {
-               var $this = $(this);
+            filter: function (itemElem) {
+               // Isotope's vanilla API passes the item as the argument. Only jQuery
+               // mode and EA's patched Isotope also bind it to `this`; another
+               // Isotope build loaded after ours (e.g. Qi Blocks) does neither.
+               var $this = $(itemElem && itemElem.nodeType === 1 ? itemElem : this);
                var searchHaystack = $this.text() + " " + ($this.attr("data-search-categories") || "");
                var $result = searchRegex
                   ? searchHaystack.match(searchRegex)
