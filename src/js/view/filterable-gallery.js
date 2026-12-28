@@ -29,6 +29,16 @@ jQuery(window).on("elementor/frontend/init", function () {
       return items;
    }
 
+   // A YouTube or Vimeo embed URL with only its first "?" kept, every later one
+   // turned into "&". Other URLs are left as they are: "?" is valid in a query.
+   function fixEmbedQuery(src) {
+      if (typeof src !== "string" || !/^(https?:)?\/\/(www\.youtube\.com\/embed|player\.vimeo\.com\/video)\//.test(src)) {
+         return src;
+      }
+      var start = src.indexOf("?");
+      return start === -1 ? src : src.slice(0, start + 1) + src.slice(start + 1).replace(/\?/g, "&");
+   }
+
    function manageNotFoundDiv($isotope_gallery, $scope, $) {
       let notFoundDiv = $("#eael-fg-no-items-found", $scope),
          minHeight = notFoundDiv.css("font-size");
@@ -181,8 +191,11 @@ jQuery(window).on("elementor/frontend/init", function () {
             stagger: 30,
             transitionDuration: $settings.duration + "ms",
             isOriginLeft: !isRTL,
-            filter: function () {
-               var $this = $(this);
+            filter: function (itemElem) {
+               // Isotope's vanilla API passes the item as the argument. Only jQuery
+               // mode and EA's patched Isotope also bind it to `this`; another
+               // Isotope build loaded after ours (e.g. Qi Blocks) does neither.
+               var $this = $(itemElem && itemElem.nodeType === 1 ? itemElem : this);
                var searchHaystack = $this.text() + " " + ($this.attr("data-search-categories") || "");
                var $result = searchRegex
                   ? searchHaystack.match(searchRegex)
@@ -205,6 +218,53 @@ jQuery(window).on("elementor/frontend/init", function () {
             },
          });
 
+         var videoConsentSettings = $settings.video_consent || {};
+         var videoConsent = window.eael && eael.videoConsent;
+
+         // Blocked: the visitor has not given the consent this video needs.
+         // Checked on every opening, never cached, so a later choice counts.
+         function isVideoBlocked(src) {
+            return !!videoConsent && videoConsent.isBlocked(
+               videoConsent.serviceForUrl(src),
+               videoConsentSettings,
+               { widget: "filterable-gallery", element: $scope, src: src }
+            );
+         }
+
+         function fillConsentPanel($panel) {
+            videoConsent.fillPanel($panel, videoConsentSettings, function () {
+               $.magnificPopup.close();
+            });
+         }
+
+         // One set of listeners per widget element, also when Elementor runs
+         // the handler again on it.
+         var consentNamespace = $scope.data("eaelVideoConsentNs");
+         if (videoConsent && !consentNamespace) {
+            consentNamespace = videoConsent.namespace();
+            $scope.data("eaelVideoConsentNs", consentNamespace);
+         }
+         if (videoConsent) {
+            videoConsent.onChange(consentNamespace, function () {
+               var popup = $.magnificPopup.instance;
+               var item = popup && popup.isOpen ? popup.currItem : null;
+               if (!item || !item.el || !$.contains($scope[0], item.el[0]) || !item.el.hasClass("video-popup")) {
+                  return;
+               }
+               var $scaler = popup.content ? popup.content.find(".mfp-iframe-scaler").addBack(".mfp-iframe-scaler") : $();
+               if (!$scaler.hasClass("eael-fg-consent-blocked")) {
+                  // Consent withdrawn while the player plays.
+                  if (isVideoBlocked(item.src)) {
+                     popup.close();
+                  }
+               } else {
+                  // The panel stays; its text follows a Complianz script that
+                  // finished loading after the panel opened.
+                  fillConsentPanel($scaler.find(".eael-fg-consent"));
+               }
+            });
+         }
+
          // Popup
          $($scope).magnificPopup({
             delegate:
@@ -218,6 +278,7 @@ jQuery(window).on("elementor/frontend/init", function () {
                markup: `<div class="mfp-iframe-scaler">
 								<div class="mfp-close"></div>
 								<iframe class="mfp-iframe eael-video-gallery-on" frameborder="0" allowfullscreen></iframe>
+								<div class="eael-fg-consent" role="status"><p></p><button type="button"></button></div>
 								<div class="eael-privacy-message"></div>
 								<div class="mfp-bottom-bar">
 									<div class="mfp-title"></div>
@@ -271,6 +332,25 @@ jQuery(window).on("elementor/frontend/init", function () {
                      $player.replaceWith(
                         $('<iframe frameborder="0" allowfullscreen></iframe>').attr('class', $player.attr('class'))
                      );
+                  }
+
+                  // Magnific adds "?autoplay=1" to the video id it cuts from the
+                  // link, so a Vimeo link with its own query (Privacy Mode adds
+                  // dnt=1) became "?dnt=1?autoplay=1": Vimeo read dnt as
+                  // "1?autoplay=1". Join the queries with "&".
+                  if (item.el.hasClass("video-popup")) {
+                     values.iframe_src = fixEmbedQuery(values.iframe_src);
+                  }
+
+                  // Magnific runs this before it sets the iframe src, on a click
+                  // and on gallery navigation alike: a blocked video gets a blank
+                  // iframe, so no request reaches YouTube or Vimeo. The check reads
+                  // the URL the player loads, not the link.
+                  var blocked = item.el.hasClass("video-popup") && isVideoBlocked(values.iframe_src);
+                  template.toggleClass("eael-fg-consent-blocked", blocked);
+                  if (blocked) {
+                     values.iframe_src = "about:blank";
+                     fillConsentPanel(template.find(".eael-fg-consent"));
                   }
                },
                close: function () {

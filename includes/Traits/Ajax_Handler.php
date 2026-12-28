@@ -1399,6 +1399,23 @@ trait Ajax_Handler {
 	 * @since 6.8.13
 	 */
 	protected function eael_validated_add_to_cart( $product_id, $quantity, $variation_id = 0, $variation = [] ) {
+		$product_id   = absint( $product_id );
+		$variation_id = absint( $variation_id );
+
+		// A variation sent as the product: add it as a variation of its parent product, the way
+		// WC()->cart->add_to_cart() reads it, so the validation below gets the same IDs.
+		if ( ! $variation_id && 'product_variation' === get_post_type( $product_id ) ) {
+			$variation_id = $product_id;
+			$product_id   = HelperClass::eael_get_variation_parent_id( $variation_id );
+		}
+
+		// A variation is added only under its own parent product.
+		if ( $variation_id && ( ! $product_id || HelperClass::eael_get_variation_parent_id( $variation_id ) !== $product_id ) ) {
+			wc_add_notice( esc_html__( 'Sorry, this product cannot be purchased.', 'essential-addons-for-elementor-lite' ), 'error' );
+
+			return false;
+		}
+
 		// Same arguments as WooCommerce passes: three for a plain product, five for a variation.
 		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core filter.
 		if ( $variation_id ) {
@@ -1574,19 +1591,7 @@ trait Ajax_Handler {
 		$product = wc_get_product( $product_id );
 		$post    = get_post( $product_id );
 
-		// SECURITY FIX: Verify product exists and is visible
-		if ( ! $product || ! $product->is_visible() ) {
-			wp_send_json_error( __( 'Product not found or not accessible', 'essential-addons-for-elementor-lite' ) );
-		}
-
-		// Also verify post status for non-admin users
-		$post = get_post( $product_id );
-		if ( ! current_user_can( 'edit_post', $product_id ) && $post->post_status !== 'publish' ) {
-			wp_send_json_error( __( 'Product not found or not accessible', 'essential-addons-for-elementor-lite' ) );
-		}
-
-		// Block password-protected products for users who cannot edit them
-		if ( ! current_user_can( 'edit_post', $product_id ) && post_password_required( $post ) ) {
+		if ( ! HelperClass::eael_product_readable( $product ) ) {
 			wp_send_json_error( __( 'Product not found or not accessible', 'essential-addons-for-elementor-lite' ) );
 		}
 
@@ -2232,6 +2237,10 @@ trait Ajax_Handler {
 	 * @return void
 	 */
 	public function eael_get_token() {
+		// The token is per visitor and short-lived: a CDN or proxy must never
+		// store it and hand it to someone else. (#1073)
+		nocache_headers();
+
 		$nonce = wp_create_nonce( 'essential-addons-elementor' );
 		if ( $nonce ) {
 			wp_send_json_success( [ 'nonce' => $nonce ] );

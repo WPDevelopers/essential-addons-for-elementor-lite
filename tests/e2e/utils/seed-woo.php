@@ -120,6 +120,22 @@ if ( ! wc_get_product_id_by_sku( 'eael-e2e-protected-variable' ) ) {
 	echo '    Created password-protected variable product (ID: ' . $protected_variable->get_id() . ', variation ID: ' . $protected_variation->get_id() . ")\n";
 }
 
+// A published variation whose parent product no longer exists.
+if ( ! wc_get_product_id_by_sku( 'eael-e2e-variation-without-parent' ) ) {
+	$orphan = new WC_Product_Variation();
+	$orphan->set_parent_id( wc_get_product_id_by_sku( 'eael-e2e-variable' ) );
+	$orphan->set_sku( 'eael-e2e-variation-without-parent' );
+	$orphan->set_regular_price( '30' );
+	$orphan->set_status( 'publish' );
+	$orphan->save();
+
+	// WooCommerce does not save a variation without a parent, so point it at a missing post.
+	global $wpdb;
+	$wpdb->update( $wpdb->posts, array( 'post_parent' => 999999999 ), array( 'ID' => $orphan->get_id() ) );
+	clean_post_cache( $orphan->get_id() );
+	echo '    Created variation without a parent product (ID: ' . $orphan->get_id() . ")\n";
+}
+
 // Grouped: one ordinary child and one password-protected child.
 if ( ! wc_get_product_id_by_sku( 'eael-e2e-grouped' ) ) {
 	$grouped = new WC_Product_Grouped();

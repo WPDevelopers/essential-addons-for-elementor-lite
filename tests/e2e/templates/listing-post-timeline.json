@@ -1,0 +1,10 @@
+[
+  { "id": "ea46b001", "elType": "section", "settings": [], "elements": [
+    { "id": "ea46b002", "elType": "column", "settings": { "_column_size": 100 }, "elements": [
+      { "id": "ea46b003", "elType": "widget", "widgetType": "eael-post-timeline", "settings": {
+        "post_type": "post", "category_ids": [ "__EAEL_E2E_CAT__" ], "posts_per_page": 1,
+        "eael_show_title": "yes", "eael_show_excerpt": "yes", "orderby": "date", "order": "desc"
+      }, "elements": [] }
+    ] }
+  ] }
+]
