@@ -1,3 +1,5 @@
+import { eaelGetNonce } from "../_shared/get-nonce";
+
 jQuery(window).on("elementor/frontend/init", function () {
     let FacebookFeed = function ($scope, $) {
         if (!isEditMode) {
@@ -27,17 +29,25 @@ jQuery(window).on("elementor/frontend/init", function () {
             $this.addClass("button--loading");
             $LoaderSpan.html(localize.i18n.loading);
 
-            $.ajax({
+            eaelGetNonce().then((eaelNonce) => void $.ajax({
                 url: localize.ajaxurl,
                 type: "post",
                 data: {
                     action: "facebook_feed_load_more",
-                    security: localize.nonce,
+                    security: eaelNonce,
                     page: $page,
                     post_id: $post_id,
                     widget_id: $widget_id,
                 },
                 success: function (response) {
+                    // A rejected request answers with { success: false }.
+                    // Keep the button so the visitor can try again. (#1073)
+                    if (!response || response.success === false) {
+                        $this.removeClass("button--loading");
+                        $LoaderSpan.html($text);
+                        return;
+                    }
+
                     let $html = $(response.html);
 
                     // append items
@@ -59,8 +69,10 @@ jQuery(window).on("elementor/frontend/init", function () {
                     }
                 },
                 error: function () {
+                    $this.removeClass("button--loading");
+                    $LoaderSpan.html($text);
                 }
-            });
+            }));
         });
 
         var FacebookGallery = function ($src) {

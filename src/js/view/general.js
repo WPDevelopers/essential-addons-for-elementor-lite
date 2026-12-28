@@ -123,23 +123,73 @@ jQuery(window).on("elementor/frontend/init", function () {
 });
 
 (function ($) {
-	eael.getToken = () => {
-		if (localize.nonce && !eael.noncegenerated) {
-			$.ajax({
-				url: localize.ajaxurl,
-				type: "post",
-				data: {
-					action: "eael_get_token",
-				},
-				success: function (response) {
-					if (response.success) {
-						localize.nonce = response.data.nonce
-						eael.noncegenerated = true;
-					}
-				}
+	/*
+	 * The 'essential-addons-elementor' nonce is fetched when a widget first
+	 * needs it, not printed into the page. A nonce in the HTML makes page
+	 * caches keep the page off their static path, and a cached copy older
+	 * than the nonce's life sends a dead token, so every EA AJAX request on
+	 * it fails. (#1073)
+	 *
+	 * One request serves every caller on the page. A failed request, or one
+	 * that takes more than 15 seconds, is not cached, so the next action
+	 * tries again. The promise never rejects: on
+	 * failure it resolves to whatever nonce the page still carries (logged-in
+	 * users and older Pro builds get one printed), so the AJAX call is still
+	 * made and the endpoint answers as it did before.
+	 */
+	let eaelNoncePromise = null;
+
+	eael.getNonce = () => {
+		if (eael.noncegenerated && localize.nonce) {
+			return Promise.resolve(localize.nonce);
+		}
+
+		if (!eaelNoncePromise) {
+			eaelNoncePromise = new Promise((resolve) => {
+				$.ajax({
+					url: localize.ajaxurl,
+					type: "post",
+					data: {
+						action: "eael_get_token",
+					},
+					// Callers wait for this before their own request (a login
+					// form holds its submit), so never wait on a stalled server
+					// for long: fall back to the printed nonce instead.
+					timeout: 15000,
+				})
+					.done((response) => {
+						if (response && response.success && response.data && response.data.nonce) {
+							localize.nonce = response.data.nonce;
+							eael.noncegenerated = true;
+							// Let code that keeps the token in the page (such
+							// as the login form fields) update it, whoever
+							// asked for it. A listener that throws must not
+							// stop .always() below, or every caller waits
+							// forever.
+							try {
+								eael.hooks.doAction("nonce.refreshed", localize.nonce);
+							} catch (error) {
+								console.error(error);
+							}
+						}
+					})
+					.always(() => {
+						if (!eael.noncegenerated) {
+							eaelNoncePromise = null;
+						}
+						resolve(localize.nonce || "");
+					});
 			});
 		}
-	}
+
+		return eaelNoncePromise;
+	};
+
+	// Kept for older Pro builds, which call it on init and then read
+	// localize.nonce directly.
+	eael.getToken = () => {
+		eael.getNonce();
+	};
 	eael.sanitizeURL = function (url) {
 		if (url.startsWith('/') || url.startsWith('#')) {
 			return url;

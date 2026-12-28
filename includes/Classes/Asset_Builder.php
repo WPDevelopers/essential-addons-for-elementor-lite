@@ -478,11 +478,77 @@ class Asset_Builder {
 			'cart_page_url'      => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '',
 			'el_breakpoints'     => ( isset( Plugin::$instance->breakpoints ) && method_exists( Plugin::$instance->breakpoints, 'get_breakpoints_config' ) ) ? Plugin::$instance->breakpoints->get_breakpoints_config() : '',
 		] );
+
+		if ( ! $this->should_print_nonce() ) {
+			unset( $this->localize_objects['nonce'] );
+		}
+	}
+
+	/**
+	 * Whether the 'essential-addons-elementor' nonce goes into the page's
+	 * `localize` object.
+	 *
+	 * The front-end scripts fetch it on demand through eael_get_token
+	 * (eael.getNonce()), so a logged-out page does not need it. Printing it
+	 * there keeps page caches from serving the page as a static file, and a
+	 * cached copy that outlives the nonce sends a dead token. (#1073)
+	 *
+	 * It is still printed:
+	 * - for logged-in users and in the editor or preview, whose pages are not
+	 *   cached and whose editor scripts read it directly;
+	 * - when an older Pro build is active, because its front-end scripts read
+	 *   localize.nonce directly. Pro builds that fetch it on demand return
+	 *   true from 'eael/pro/fetches_nonce_on_demand'.
+	 * - when the generated-asset folder cannot be written to, because its
+	 *   files may still hold an older version's widget code, which reads
+	 *   localize.nonce directly (see has_asset()).
+	 *
+	 * @return bool
+	 */
+	protected function should_print_nonce() {
+		$print = is_user_logged_in()
+			|| $this->is_edit()
+			|| ( defined( 'EAEL_PRO_PLUGIN_VERSION' ) && ! apply_filters( 'eael/pro/fetches_nonce_on_demand', false ) )
+			|| ( file_exists( EAEL_ASSET_PATH ) && ! wp_is_writable( EAEL_ASSET_PATH ) );
+
+		/**
+		 * Filters whether the front-end `localize` object carries a nonce.
+		 *
+		 * Return true if custom code reads `localize.nonce` without calling
+		 * eael.getNonce().
+		 *
+		 * @since 6.8.14
+		 *
+		 * @param bool $print Whether to print the nonce.
+		 */
+		return (bool) apply_filters( 'eael/localize_objects/print_nonce', $print );
 	}
 
 
 
 
+
+	/**
+	 * Version for a generated eael-{post_id}.css/js file.
+	 *
+	 * The file is rebuilt when Lite or Pro is updated, but its URL stays the
+	 * same, so the version must change too: otherwise a browser or CDN keeps
+	 * serving the old copy. That matters when the scripts and the page's
+	 * `localize` object change together, as with the on-demand nonce (#1073):
+	 * an old copy reads `localize.nonce`, which logged-out pages no longer
+	 * carry.
+	 *
+	 * @return string
+	 */
+	protected function generated_asset_version() {
+		$version = get_post_modified_time() . '-' . EAEL_PLUGIN_VERSION;
+
+		if ( defined( 'EAEL_PRO_PLUGIN_VERSION' ) ) {
+			$version .= '-' . EAEL_PRO_PLUGIN_VERSION;
+		}
+
+		return $version;
+	}
 
 	/**
 	 * enqueue_asset
@@ -505,7 +571,7 @@ class Asset_Builder {
 				'eael' . $dynamic_asset_id,
 				$this->safe_url( EAEL_ASSET_URL . '/' . 'eael' . $dynamic_asset_id . '.css' ),
 				[ 'eael-general' ],
-				get_post_modified_time()
+				$this->generated_asset_version()
 			);
 		}
 
@@ -534,7 +600,7 @@ class Asset_Builder {
 				$handle,
 				$this->safe_url( EAEL_ASSET_URL . '/' . 'eael' . $dynamic_asset_id . '.js' ),
 				array_merge( [ 'eael-general' ], $js_handles ),
-				get_post_modified_time(),
+				$this->generated_asset_version(),
 				true
 			);
 
@@ -579,11 +645,18 @@ class Asset_Builder {
 	 * @return bool
 	 */
 	public function has_asset( $post_id, $file = 'css' ) {
-		if ( file_exists( $this->safe_path( EAEL_ASSET_PATH . '/' . 'eael' . ( $post_id ? '-' . $post_id : '' ) . '.' . $file ) ) ) {
-			return true;
+		$path = $this->safe_path( EAEL_ASSET_PATH . '/' . 'eael' . ( $post_id ? '-' . $post_id : '' ) . '.' . $file );
+
+		if ( ! file_exists( $path ) ) {
+			return false;
 		}
 
-		return false;
+		// A file written by another Lite or Pro version holds that version's
+		// widget code: report it missing so it is rewritten in place. If the
+		// folder cannot be written to, keep using it rather than rebuild it
+		// on every request; should_print_nonce() then prints the nonce that
+		// old widget code reads. (#1073)
+		return Elements_Manager::is_current_asset( $path ) || ! wp_is_writable( EAEL_ASSET_PATH );
 	}
 
 	public function load_custom_js( $post_id ) {
