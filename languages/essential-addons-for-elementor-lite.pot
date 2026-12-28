@@ -203,6 +203,22 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
+#: ../includes/Classes/Helper.php:3240
+msgid "This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again."
+msgstr ""
+
+#: ../includes/Classes/Helper.php:3241
+msgid "This video is blocked until you accept the matching cookies. It loads as soon as you accept them in the consent settings."
+msgstr ""
+
+#: ../includes/Classes/Helper.php:3246
+msgid "Cookie preferences are still loading. Please close this window and try again."
+msgstr ""
+
+#: ../includes/Classes/Helper.php:3247
+msgid "Manage consent"
+msgstr ""
+
 #: ../includes/Classes/Plugin_Usage_Tracker.php:403
 msgid "We can't detect any plugin information. This is most probably because you have not included the code in the plugin main file."
 msgstr ""
@@ -6226,18 +6242,6 @@ msgstr ""
 
 #: ../includes/Elements/Filterable_Gallery.php:3811, ../includes/Elements/NFT_Gallery.php:2175, ../includes/Elements/Product_Grid.php:2723, ../includes/Elements/Product_Grid.php:2929, ../includes/Elements/Twitter_Feed.php:1240, ../includes/Elements/Woo_Checkout.php:979, ../includes/Elements/Woo_Checkout.php:1306, ../includes/Elements/Woo_Checkout.php:1415, ../includes/Elements/Woo_Checkout.php:3085, ../includes/Elements/Woo_Product_Carousel.php:1981
 msgid "Top Spacing"
-msgstr ""
-
-#: ../includes/Elements/Filterable_Gallery.php:4917
-msgid "This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again."
-msgstr ""
-
-#: ../includes/Elements/Filterable_Gallery.php:4918
-msgid "Cookie preferences are still loading. Please close this window and try again."
-msgstr ""
-
-#: ../includes/Elements/Filterable_Gallery.php:4919
-msgid "Manage consent"
 msgstr ""
 
 #: ../includes/Elements/Flip_Box.php:116

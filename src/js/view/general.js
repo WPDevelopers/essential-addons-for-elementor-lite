@@ -1,4 +1,5 @@
 import { createHooks } from "@wordpress/hooks";
+import videoConsent from "./_video-consent";
 
 window.isEditMode = false;
 window.eael = window.ea = {
@@ -12,6 +13,7 @@ window.eael = window.ea = {
 		}
 		return false;
 	},
+	videoConsent: videoConsent,
 	debounce: function(func, delay) {
 		var timeout;
 		return function() {
