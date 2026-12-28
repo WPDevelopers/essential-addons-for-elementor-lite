@@ -53,6 +53,7 @@ create_elementor_page "Fancy Text Test" "fancy-text-test" "fancy-text.json"
 create_elementor_page "Woo Product Grid Test" "woo-product-grid-test" "woo-product-grid.json"
 create_elementor_page "Woo Checkout Test" "woo-checkout-test" "woo-checkout.json"
 create_elementor_page "Woo Cart Test" "woo-cart-test" "woo-cart.json"
+create_elementor_page "Woo Product Compare Test" "woo-product-compare-test" "woo-product-compare.json"
 create_elementor_page "Filterable Gallery Video Consent Test" "filterable-gallery-video-consent-test" "filterable-gallery-video-consent.json"
 
 echo "==> Seeding WooCommerce products..."
