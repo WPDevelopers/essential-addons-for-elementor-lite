@@ -135,6 +135,9 @@ class Bootstrap
 		    new Asset_Builder( $this->registered_elements, $this->registered_extensions );
 	    }
 
+        // Keep per-request output of EA widgets out of Elementor's Element Cache.
+        Element_Cache::init();
+
         // Theme Builder — header & footer templates built with Elementor. Boots
         // the requirement notice instead of the module when Elementor is off, so
         // the admin page stays reachable and says why it is empty.
@@ -166,6 +169,8 @@ class Bootstrap
         add_action('eael/before_enqueue_styles', [$this, 'before_enqueue_styles']);
         add_action('elementor/editor/before_enqueue_scripts', [$this, 'editor_enqueue_scripts']);
         add_action('elementor/frontend/before_register_scripts', [$this, 'frontend_enqueue_scripts']);
+
+        add_filter('elementor/widget/render_content', [$this, 'eael_encode_listing_shortcode_brackets'], 10, 2);
 
         // Generator
 
