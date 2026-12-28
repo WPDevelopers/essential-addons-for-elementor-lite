@@ -4,7 +4,7 @@ Tags: elementor, elementor addons, elementor widgets, elementor templates, eleme
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 6.8.14
+Stable tag: 6.8.15
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -368,6 +368,16 @@ Nothing below is contacted until you set up the widget or option that uses it.
 * **WPDeveloper** (opt-in usage data, see the FAQ): sent to send.wpinsight.com and essential-addons.com. [Privacy](https://wpdeveloper.com/privacy-policy/).
 
 == Changelog ==
+
+= 6.8.15 - 28/12/2026 =
+
+- Improved: EA Filterable Gallery & EA Sticky Video | On sites with a supported cookie consent plugin, YouTube and Vimeo players now load only after the visitor gives consent
+- Improved: Full-page caching | Load More, login and other AJAX features now work reliably on cached pages
+- Improved: Security Enhancement
+- Fixed: EA Filterable Gallery | All items could be hidden when another plugin, such as Qi Blocks, loaded its own copy of the Isotope library
+- Fixed: EA Woo Checkout | Changing the quantity caused an error when the product was no longer in the cart
+- Fixed: WPML | The plugin's translation configuration file did not pass WPML's validation
+- Few minor bug fixes & improvements
 
 = 6.8.14 - 22/12/2026 =
 
@@ -851,14 +861,11 @@ Nothing below is contacted until you set up the widget or option that uses it.
 
 == Upgrade Notice ==
 
+= 6.8.15 =
+Important security update for all users. Please update now.
+
 = 6.8.14 =
 Important security update for all users. Please update now.
 
 = 6.8.13 =
 Important security update for all users. Please update now.
-
-= 6.8.10 =
-Important security update for all users. Please update now.
-
-= 6.8.8 =
-Important security update for all users. Please update now. If your registration form uses a custom New User Role, open that page in Elementor and click Update once after updating.

@@ -1141,3 +1141,52 @@ body.material .mfp-arrow-right:before {
   margin: 0;
   padding: 0;
 }
+/* Video consent: shown in the lightbox instead of a player the visitor has not consented to */
+.eael-fg-consent {
+  display: none;
+}
+.mfp-iframe-scaler.eael-fg-consent-blocked .mfp-iframe,
+.mfp-iframe-scaler.eael-fg-consent-blocked .eael-privacy-message {
+  display: none;
+}
+.mfp-iframe-scaler.eael-fg-consent-blocked .eael-fg-consent {
+  position: absolute;
+  inset: 0;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  background: #fff;
+  color: #1d2327;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.mfp-iframe-scaler.eael-fg-consent-blocked .eael-fg-consent p {
+  margin: 0;
+  color: inherit;
+}
+.mfp-iframe-scaler.eael-fg-consent-blocked .eael-fg-consent button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 4px;
+  background: #1d2327;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.mfp-iframe-scaler.eael-fg-consent-blocked .eael-fg-consent button:focus-visible {
+  outline: 2px solid #2271b1;
+  outline-offset: 3px;
+}

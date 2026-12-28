@@ -421,4 +421,42 @@ trait Core
 
         return $color;
     }
+
+    /**
+     * Encode square brackets in the rendered output of the post and product
+     * listing widgets.
+     *
+     * These widgets print stored post, term and product data — titles, author
+     * display names, excerpts — inside Elementor content, which core filters
+     * through do_shortcode() again (the_content at priority 11, and Elementor
+     * on templates). Encoding the brackets keeps that text as plain text there.
+     * Browsers decode the entities in markup, so the visible output is unchanged.
+     *
+     * Hex entities on purpose: do_shortcode() turns &#91; and &#93; back into
+     * brackets (unescape_invalid_shortcodes). The helper is <script>/<style>
+     * aware, so inline JSON and CSS selectors in the output keep their brackets.
+     *
+     * @param string $content Rendered widget HTML.
+     * @param object $widget  The Elementor widget being rendered.
+     *
+     * @return string
+     */
+    public function eael_encode_listing_shortcode_brackets( $content, $widget ) {
+        static $widgets = [
+            'eael-post-grid',
+            'eael-post-timeline',
+            'eael-content-ticker',
+            'eicon-woocommerce',
+            'eael-woo-product-carousel',
+            'eael-woo-product-gallery',
+            'eael-woo-product-list',
+            'eael-woo-product-compare',
+        ];
+
+        if ( $widget instanceof \Elementor\Widget_Base && in_array( $widget->get_name(), $widgets, true ) ) {
+            $content = \Essential_Addons_Elementor\Classes\Helper::eael_encode_form_shortcode_brackets( $content );
+        }
+
+        return $content;
+    }
 }

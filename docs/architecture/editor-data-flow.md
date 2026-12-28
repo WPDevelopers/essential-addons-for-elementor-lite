@@ -319,6 +319,12 @@ When `has_widget_inner_wrapper()` returns false, Elementor skips `.elementor-wid
 
 When a widget renders content that varies per-request (e.g. `[elementor-template]` shortcode templates), Elementor's optimisation layer can over-cache. The widget should override `is_dynamic_content()` to return true. EA's [Adv_Tabs](../../includes/Elements/Adv_Tabs.php#L64) and [Data_Table](../../includes/Elements/Data_Table.php#L61) do this; new widgets with similar patterns should follow.
 
+`is_dynamic_content()` only sees settings. [`Classes/Element_Cache.php`](../../includes/Classes/Element_Cache.php) covers what a render does. While Elementor builds the stored copy of a page, the class watches each EA widget (Lite and Pro). If the render runs a shortcode, creates a nonce, or prints a sidebar, a post loop or another Elementor document, the widget is stored as Elementor's `[elementor-element]` placeholder and is rendered on every request. This also applies when the widget's Cache Settings control is set to Active. Widgets with fixed markup stay cached.
+
+The class cannot see a widget that reads the current user, a cookie or the request in its own PHP. Such a widget must return true from `is_dynamic_content()`. `tests/e2e/specs/element-cache.spec.ts` checks this for the user functions.
+
+When Elementor writes the plain-text version of a page to `post_content`, the class keeps shortcodes in EA widgets as typed text.
+
 ## Debugging Guide
 
 When a setting "isn't working":

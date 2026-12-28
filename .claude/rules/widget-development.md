@@ -41,6 +41,7 @@ paths:
 - Use `$this->get_settings_for_display()` — never `$this->get_settings()`
 - Sanitize dynamic output: `esc_html()`, `esc_url()`, `wp_kses_post()`
 - Wrap output in a single root element with class `eael-{widget-slug}`
+- Return true from `is_dynamic_content()` when the output depends on the user, a cookie or the request. `Classes/Element_Cache.php` detects shortcodes, nonces, sidebars, post loops and Elementor documents by itself; see `docs/architecture/editor-data-flow.md`
 
 ## Asset Naming Convention
 
