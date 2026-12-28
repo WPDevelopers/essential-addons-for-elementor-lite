@@ -68,6 +68,9 @@ wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-sticky-video.php" --allow-ro
 echo "==> Creating form integration pages..."
 wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-forms.php" "$TEMPLATE_DIR" --allow-root
 
+echo "==> Creating Element Cache pages..."
+wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-element-cache.php" --allow-root
+
 echo "==> Creating listing-widget output pages..."
 wp eval-file "$(dirname "$TEMPLATE_DIR")/utils/seed-listing-shortcode.php" "$TEMPLATE_DIR" --allow-root
 

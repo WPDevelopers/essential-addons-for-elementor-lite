@@ -90,8 +90,9 @@ class Adv_Accordion extends Widget_Base
             return false;
         }
 
-        // ACF Repeater pulls per-post data — treat as dynamic so it is not statically cached.
-        if ( 'acf_repeater' === ( $settings['eael_adv_accordion_content_source'] ?? 'custom' ) ) {
+        // ACF Repeater pulls per-post data and the Dynamic source runs a post query —
+        // treat both as dynamic so they are not statically cached.
+        if ( in_array( $settings['eael_adv_accordion_content_source'] ?? 'custom', [ 'acf_repeater', 'dynamic' ], true ) ) {
             return true;
         }
 
