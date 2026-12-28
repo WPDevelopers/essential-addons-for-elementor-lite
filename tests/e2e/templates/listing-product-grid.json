@@ -1,0 +1,10 @@
+[
+  { "id": "ea46d001", "elType": "section", "settings": [], "elements": [
+    { "id": "ea46d002", "elType": "column", "settings": { "_column_size": 100 }, "elements": [
+      { "id": "ea46d003", "elType": "widget", "widgetType": "eicon-woocommerce", "settings": {
+        "eael_product_grid_products_count": 20, "eael_product_grid_columns": "4",
+        "orderby": "date", "order": "desc", "eael_dynamic_template_Layout": "default"
+      }, "elements": [] }
+    ] }
+  ] }
+]

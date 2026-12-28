@@ -203,6 +203,22 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
+#: ../includes/Classes/Helper.php:3240
+msgid "This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again."
+msgstr ""
+
+#: ../includes/Classes/Helper.php:3241
+msgid "This video is blocked until you accept the matching cookies. It loads as soon as you accept them in the consent settings."
+msgstr ""
+
+#: ../includes/Classes/Helper.php:3246
+msgid "Cookie preferences are still loading. Please close this window and try again."
+msgstr ""
+
+#: ../includes/Classes/Helper.php:3247
+msgid "Manage consent"
+msgstr ""
+
 #: ../includes/Classes/Plugin_Usage_Tracker.php:403
 msgid "We can't detect any plugin information. This is most probably because you have not included the code in the plugin main file."
 msgstr ""

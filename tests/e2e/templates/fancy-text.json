@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ea000101",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea000102",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea000103",
+            "elType": "widget",
+            "widgetType": "eael-fancy-text",
+            "settings": {
+              "eael_fancy_text_prefix": "Prefix",
+              "eael_fancy_text_strings": [
+                { "_id": "ft00001", "eael_fancy_text_strings_text_field": "<strong>Bold phrase</strong>" },
+                { "_id": "ft00002", "eael_fancy_text_strings_text_field": "Plain phrase" }
+              ],
+              "eael_fancy_text_suffix": "Suffix",
+              "eael_fancy_text_transition_type": "fadeIn",
+              "eael_fancy_text_speed": "50",
+              "eael_fancy_text_delay": "2500",
+              "eael_fancy_text_loop": "yes",
+              "eael_fancy_text_animation_start_on": "page_load"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

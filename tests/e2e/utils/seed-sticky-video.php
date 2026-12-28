@@ -81,6 +81,21 @@ $eael_e2e_posts = [
 	'sticky-video-markup-test'   => [ $eael_e2e_text( 'sv0000tx', $eael_e2e_markup ), $eael_e2e_widget( 'sv000004', [] ) ],
 	'sticky-video-youtube-test'  => [ $eael_e2e_widget( 'sv000005', [ 'eael_video_source' => 'youtube' ] ) ],
 	'sticky-video-vimeo-test'    => [ $eael_e2e_widget( 'sv000006', [ 'eael_video_source' => 'vimeo' ] ) ],
+	// Cookie consent (#1095): the CSS class turns the consent marker on, see mu-plugins/e2e-setup.php.
+	'sticky-video-consent-youtube-test'  => [ $eael_e2e_widget( 'sv000007', [ 'eael_video_source' => 'youtube', '_css_classes' => 'eael-e2e-video-consent' ] ), $eael_e2e_spacer ],
+	'sticky-video-consent-overlay-test'  => [
+		$eael_e2e_widget(
+			'sv000008',
+			[
+				'eael_video_source'      => 'youtube',
+				'_css_classes'           => 'eael-e2e-video-consent',
+				'eaelsv_overlay_options' => 'yes',
+				'eaelsv_overlay_image'   => [ 'url' => includes_url( 'images/media/video.png' ), 'id' => '' ],
+			]
+		),
+	],
+	'sticky-video-consent-autoplay-test' => [ $eael_e2e_widget( 'sv000009', [ 'eael_video_source' => 'youtube', '_css_classes' => 'eael-e2e-video-consent', 'eaelsv_autopaly' => 'yes' ] ) ],
+	'sticky-video-consent-vimeo-test'    => [ $eael_e2e_widget( 'sv000010', [ 'eael_video_source' => 'vimeo', '_css_classes' => 'eael-e2e-video-consent' ] ) ],
 ];
 
 $eael_e2e_author = get_user_by( 'login', 'eael_e2e_contributor' );
