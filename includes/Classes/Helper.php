@@ -1214,7 +1214,11 @@ class Helper
 	    if ( $settings['post_type'] === 'source_dynamic' && ( is_archive() || is_search() ) ) {
             $data = get_queried_object();
 
-            if (isset($data->post_type)) {
+            // On a post type archive the queried object can be a page that stands in for
+            // the archive: WooCommerce 11.0+ returns the Shop page for the product archive
+            // and for product search. Its post type is "page", not the archive's, so the
+            // post type is read from the main query there (#1045).
+            if ( isset( $data->post_type ) && ! is_post_type_archive() ) {
                 $args['post_type'] = $data->post_type;
                 $args['tax_query'] = [];
             } else {

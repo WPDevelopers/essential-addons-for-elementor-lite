@@ -60,6 +60,8 @@ Look products up by SKU through the Store API (`/wp-json/wc/store/v1/products?sk
 
 A nonce that a widget prints only on a page the specs cannot easily build is served by `mu-plugins/e2e-setup.php` (`/wp-json/eael-e2e/v1/woo-add-to-cart-nonce`).
 
+A widget with Source = Dynamic builds its query from the archive being viewed, so it must render inside a real archive request, and the test site has no Elementor Pro archive template. `mu-plugins/e2e-dynamic-archive.php` prints the seeded page `/woo-product-grid-dynamic-test/` inside any archive or search request that sends `eael_e2e_dynamic_archive=1`. `specs/woo-dynamic-source-archive.spec.ts` is the reference.
+
 A page whose widget settings need IDs that only exist after seeding (term IDs, product IDs) cannot be a static template. Put a placeholder in the template JSON and create the page from a PHP seed file that replaces it, the way `utils/seed-woo-catalog.php` does with `__EAEL_E2E_CAT_APPAREL__`.
 
 ## Rule

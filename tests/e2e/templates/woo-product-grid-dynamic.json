@@ -1,0 +1,29 @@
+[
+  {
+    "id": "ea300001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea300002",
+        "elType": "column",
+        "settings": { "_column_size": 100 },
+        "elements": [
+          {
+            "id": "ea300003",
+            "elType": "widget",
+            "widgetType": "eicon-woocommerce",
+            "settings": {
+              "post_type": "source_dynamic",
+              "eael_product_grid_layout": "grid",
+              "eael_product_grid_products_count": 100,
+              "orderby": "title",
+              "order": "ASC"
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

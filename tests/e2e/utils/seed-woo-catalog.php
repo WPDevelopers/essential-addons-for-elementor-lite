@@ -129,3 +129,6 @@ $eael_e2e_replacements = array(
 
 $eael_e2e_create_page( 'Woo Product Grid Catalog Test', 'woo-product-grid-catalog-test', 'woo-product-grid-catalog.json', $eael_e2e_replacements );
 $eael_e2e_create_page( 'Woo Product Gallery Catalog Test', 'woo-product-gallery-catalog-test', 'woo-product-gallery-catalog.json', $eael_e2e_replacements );
+
+// Source = Dynamic. mu-plugins/e2e-dynamic-archive.php prints this page inside a product archive request.
+$eael_e2e_create_page( 'Woo Product Grid Dynamic Test', 'woo-product-grid-dynamic-test', 'woo-product-grid-dynamic.json', $eael_e2e_replacements );
