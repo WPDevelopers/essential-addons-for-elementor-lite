@@ -17,6 +17,67 @@ jQuery(window).on("elementor/frontend/init", function () {
       return null;
    }
 
+   /**
+    * Read a filter control value. "*" (or no value) stands for every item,
+    * ".name" for the items that carry that class; a value with several class
+    * names (".a b") needs all of them. Returns null for any other value.
+    */
+   function parseGalleryFilter(value) {
+      if (value === undefined || value === null || value === "" || value === "*") {
+         return { all: true, classes: [] };
+      }
+
+      value = String(value);
+      if (value.charAt(0) !== ".") {
+         return null;
+      }
+
+      var classes = value.slice(1).split(/\s+/).filter(Boolean);
+
+      return classes.length ? { all: false, classes: classes } : null;
+   }
+
+   function galleryItemMatches(element, filter) {
+      if (!filter) {
+         return false;
+      }
+      if (filter.all) {
+         return true;
+      }
+
+      var $element = jQuery(element);
+
+      return filter.classes.every(function (className) {
+         return $element.hasClass(className);
+      });
+   }
+
+   // CSS selector for the items of a filter, or "" for every item.
+   function galleryFilterSelector(filter) {
+      if (!filter || filter.all) {
+         return "";
+      }
+
+      return filter.classes
+         .map(function (className) {
+            return "." + jQuery.escapeSelector(className);
+         })
+         .join("");
+   }
+
+   // True for an http(s) address, absolute or relative to the page.
+   function isWebAddress(value) {
+      if (typeof value !== "string" || value.trim() === "") {
+         return false;
+      }
+      try {
+         var protocol = new URL(value, window.location.href).protocol;
+         return protocol === "http:" || protocol === "https:";
+      } catch (e) {
+         return false;
+      }
+   }
+
    function shuffleGalleryItems(items) {
       for (var i = 0; i < items.length - 1; i++) {
          var j = i + Math.floor(Math.random() * (items.length - i));
@@ -27,6 +88,16 @@ jQuery(window).on("elementor/frontend/init", function () {
       }
 
       return items;
+   }
+
+   // A YouTube or Vimeo embed URL with only its first "?" kept, every later one
+   // turned into "&". Other URLs are left as they are: "?" is valid in a query.
+   function fixEmbedQuery(src) {
+      if (typeof src !== "string" || !/^(https?:)?\/\/(www\.youtube\.com\/embed|player\.vimeo\.com\/video)\//.test(src)) {
+         return src;
+      }
+      var start = src.indexOf("?");
+      return start === -1 ? src : src.slice(0, start + 1) + src.slice(start + 1).replace(/\?/g, "&");
    }
 
    function manageNotFoundDiv($isotope_gallery, $scope, $) {
@@ -181,8 +252,11 @@ jQuery(window).on("elementor/frontend/init", function () {
             stagger: 30,
             transitionDuration: $settings.duration + "ms",
             isOriginLeft: !isRTL,
-            filter: function () {
-               var $this = $(this);
+            filter: function (itemElem) {
+               // Isotope's vanilla API passes the item as the argument. Only jQuery
+               // mode and EA's patched Isotope also bind it to `this`; another
+               // Isotope build loaded after ours (e.g. Qi Blocks) does neither.
+               var $this = $(itemElem && itemElem.nodeType === 1 ? itemElem : this);
                var searchHaystack = $this.text() + " " + ($this.attr("data-search-categories") || "");
                var $result = searchRegex
                   ? searchHaystack.match(searchRegex)
@@ -200,10 +274,59 @@ jQuery(window).on("elementor/frontend/init", function () {
                         .data("filter");
                   }
                }
-               var buttonResult = buttonFilter ? $this.is(buttonFilter) : true;
+               var buttonResult = buttonFilter
+                  ? galleryItemMatches($this, parseGalleryFilter(buttonFilter))
+                  : true;
                return $result && buttonResult;
             },
          });
+
+         var videoConsentSettings = $settings.video_consent || {};
+         var videoConsent = window.eael && eael.videoConsent;
+
+         // Blocked: the visitor has not given the consent this video needs.
+         // Checked on every opening, never cached, so a later choice counts.
+         function isVideoBlocked(src) {
+            return !!videoConsent && videoConsent.isBlocked(
+               videoConsent.serviceForUrl(src),
+               videoConsentSettings,
+               { widget: "filterable-gallery", element: $scope, src: src }
+            );
+         }
+
+         function fillConsentPanel($panel) {
+            videoConsent.fillPanel($panel, videoConsentSettings, function () {
+               $.magnificPopup.close();
+            });
+         }
+
+         // One set of listeners per widget element, also when Elementor runs
+         // the handler again on it.
+         var consentNamespace = $scope.data("eaelVideoConsentNs");
+         if (videoConsent && !consentNamespace) {
+            consentNamespace = videoConsent.namespace();
+            $scope.data("eaelVideoConsentNs", consentNamespace);
+         }
+         if (videoConsent) {
+            videoConsent.onChange(consentNamespace, function () {
+               var popup = $.magnificPopup.instance;
+               var item = popup && popup.isOpen ? popup.currItem : null;
+               if (!item || !item.el || !$.contains($scope[0], item.el[0]) || !item.el.hasClass("video-popup")) {
+                  return;
+               }
+               var $scaler = popup.content ? popup.content.find(".mfp-iframe-scaler").addBack(".mfp-iframe-scaler") : $();
+               if (!$scaler.hasClass("eael-fg-consent-blocked")) {
+                  // Consent withdrawn while the player plays.
+                  if (isVideoBlocked(item.src)) {
+                     popup.close();
+                  }
+               } else {
+                  // The panel stays; its text follows a Complianz script that
+                  // finished loading after the panel opened.
+                  fillConsentPanel($scaler.find(".eael-fg-consent"));
+               }
+            });
+         }
 
          // Popup
          $($scope).magnificPopup({
@@ -218,6 +341,7 @@ jQuery(window).on("elementor/frontend/init", function () {
                markup: `<div class="mfp-iframe-scaler">
 								<div class="mfp-close"></div>
 								<iframe class="mfp-iframe eael-video-gallery-on" frameborder="0" allowfullscreen></iframe>
+								<div class="eael-fg-consent" role="status"><p></p><button type="button"></button></div>
 								<div class="eael-privacy-message"></div>
 								<div class="mfp-bottom-bar">
 									<div class="mfp-title"></div>
@@ -226,6 +350,15 @@ jQuery(window).on("elementor/frontend/init", function () {
 							</div>`,
             },
             callbacks: {
+               // Gallery links open as an image; video links (".mfp-iframe")
+               // open in the iframe player, from an http(s) address only.
+               elementParse: function (item) {
+                  var isVideo = item.el && item.el.hasClass("mfp-iframe");
+                  item.type = isVideo && isWebAddress(item.src) ? "iframe" : "image";
+                  if (isVideo && item.type !== "iframe") {
+                     item.src = "";
+                  }
+               },
                markupParse: function (template, values, item) {
                   if (item.el.attr("title") !== "") {
                      values.title = item.el.attr("title");
@@ -271,6 +404,25 @@ jQuery(window).on("elementor/frontend/init", function () {
                      $player.replaceWith(
                         $('<iframe frameborder="0" allowfullscreen></iframe>').attr('class', $player.attr('class'))
                      );
+                  }
+
+                  // Magnific adds "?autoplay=1" to the video id it cuts from the
+                  // link, so a Vimeo link with its own query (Privacy Mode adds
+                  // dnt=1) became "?dnt=1?autoplay=1": Vimeo read dnt as
+                  // "1?autoplay=1". Join the queries with "&".
+                  if (item.el.hasClass("video-popup")) {
+                     values.iframe_src = fixEmbedQuery(values.iframe_src);
+                  }
+
+                  // Magnific runs this before it sets the iframe src, on a click
+                  // and on gallery navigation alike: a blocked video gets a blank
+                  // iframe, so no request reaches YouTube or Vimeo. The check reads
+                  // the URL the player loads, not the link.
+                  var blocked = item.el.hasClass("video-popup") && isVideoBlocked(values.iframe_src);
+                  template.toggleClass("eael-fg-consent-blocked", blocked);
+                  if (blocked) {
+                     values.iframe_src = "about:blank";
+                     fillConsentPanel(template.find(".eael-fg-consent"));
                   }
                },
                close: function () {
@@ -321,10 +473,14 @@ jQuery(window).on("elementor/frontend/init", function () {
          // filter
          $scope.on("click", ".control", function () {
             var $this = $(this);
-            buttonFilter = $(this).attr("data-filter");
+            var activeFilter = parseGalleryFilter($this.attr("data-filter"));
+            if (!activeFilter) {
+               return;
+            }
+            buttonFilter = $this.attr("data-filter");
             let initData = $(
                ".eael-filter-gallery-container .eael-filterable-gallery-item-wrap" +
-                  buttonFilter,
+                  galleryFilterSelector(activeFilter),
                $scope
             ).length;
             let $tspan = $scope.find("#fg-filter-trigger > span");
@@ -344,9 +500,9 @@ jQuery(window).on("elementor/frontend/init", function () {
 
                if (item_found < $images_per_page) {
                   for (const [index, item] of fg_items.entries()) {
-                     if (buttonFilter !== "" && buttonFilter !== "*") {
+                     if (!activeFilter.all) {
                         let element = $($(item)[0]);
-                        if (element.is(buttonFilter)) {
+                        if (galleryItemMatches(element, activeFilter)) {
                            ++item_found;
                            $items.push($(item)[0]);
                            index_list.push(index);
@@ -426,7 +582,9 @@ jQuery(window).on("elementor/frontend/init", function () {
                // $('.eael-filterable-gallery-item-wrap .eael-magnific-link-clone').removeClass('active').addClass('active');
             } else {
                // $('.eael-filterable-gallery-item-wrap .eael-magnific-link-clone').removeClass('active');
-               $(buttonFilter + " .eael-magnific-link").addClass("active");
+               $(
+                  galleryFilterSelector(activeFilter) + " .eael-magnific-link"
+               ).addClass("active");
             }
             manageNotFoundDiv($isotope_gallery, $scope, $);
             scrollToTop();
@@ -537,12 +695,14 @@ jQuery(window).on("elementor/frontend/init", function () {
             if (filter_name === undefined) {
                filter_name = "*";
             }
+            var loadFilter =
+               filter_name === "" ? null : parseGalleryFilter(filter_name);
 
             let item_found = 0;
             let index_list = [];
             for (const [index, item] of fg_items.entries()) {
                let element = $($(item)[0]);
-               if (element.is(filter_name)) {
+               if (galleryItemMatches(element, loadFilter)) {
                   ++item_found;
                   $items.push($(item)[0]);
                   index_list.push(index);
@@ -649,10 +809,16 @@ jQuery(window).on("elementor/frontend/init", function () {
          // is used (not isotope) because it is realm-safe.
          var applyFilter = function (filter) {
             var $items = $scope.find(".eael-filterable-gallery-item-wrap");
-            if (!filter || filter === "*") {
+            var parsed = parseGalleryFilter(filter);
+            if (parsed && parsed.all) {
                $items.css("display", "");
             } else {
-               $items.css("display", "none").filter(filter).css("display", "");
+               $items
+                  .css("display", "none")
+                  .filter(function () {
+                     return galleryItemMatches(this, parsed);
+                  })
+                  .css("display", "");
             }
          };
 

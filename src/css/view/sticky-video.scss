@@ -157,3 +157,51 @@
 .theme-blocksy .eael-sticky-video-player2[data-sticky*=fixed]:not(.in, .out) {
 	position: initial !important;
 }
+
+/* Video consent: shown instead of a YouTube or Vimeo player the visitor has not consented to */
+.eael-sticky-video-player2.eael-video-consent-blocked {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	background: #1d2327;
+
+	/* A player whose consent was withdrawn before it was ready */
+	.plyr {
+		display: none !important;
+	}
+}
+
+.eael-video-consent {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	padding: 24px;
+	color: #fff;
+	text-align: center;
+	font-size: 15px;
+	line-height: 1.5;
+
+	p {
+		max-width: 520px;
+		margin: 0;
+		color: inherit;
+	}
+
+	button {
+		padding: 10px 20px;
+		border: 0;
+		border-radius: 4px;
+		background: #fff;
+		color: #1d2327;
+		font: inherit;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid #72aee6;
+			outline-offset: 3px;
+		}
+	}
+}

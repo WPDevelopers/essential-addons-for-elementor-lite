@@ -2879,6 +2879,68 @@ class Helper
 		return $html;
 	}
 
+	/**
+	 * Parent product of a variation.
+	 *
+	 * @param int $variation_id Variation ID.
+	 *
+	 * @return int Parent product ID, 0 when the ID is not a variation or its parent is not a product.
+	 * @since 6.8.15
+	 */
+	public static function eael_get_variation_parent_id( $variation_id ) {
+		if ( 'product_variation' !== get_post_type( $variation_id ) ) {
+			return 0;
+		}
+
+		$parent_id = (int) wp_get_post_parent_id( $variation_id );
+		if ( ! $parent_id || 'product' !== get_post_type( $parent_id ) ) {
+			return 0;
+		}
+
+		return $parent_id;
+	}
+
+	/**
+	 * Whether the current user may see a product's details.
+	 *
+	 * The product has to be visible in the catalog, published and not behind a password the
+	 * user has not entered. A variation takes its status and password from its parent
+	 * product, so the parent is checked the same way, and a variation without a parent
+	 * product is never shown. Users who can edit a post skip its status and password checks.
+	 *
+	 * @param \WC_Product|false|null $product Product.
+	 *
+	 * @return bool
+	 * @since 6.8.15
+	 */
+	public static function eael_product_readable( $product ) {
+		if ( ! $product instanceof \WC_Product || ! $product->is_visible() ) {
+			return false;
+		}
+
+		$post_ids = array( $product->get_id() );
+		if ( $product->is_type( 'variation' ) ) {
+			$parent_id = self::eael_get_variation_parent_id( $product->get_id() );
+			if ( ! $parent_id ) {
+				return false;
+			}
+			$post_ids[] = $parent_id;
+		}
+
+		foreach ( $post_ids as $post_id ) {
+			if ( current_user_can( 'edit_post', $post_id ) ) {
+				continue;
+			}
+
+			$post = get_post( $post_id );
+			if ( ! $post || 'publish' !== $post->post_status || post_password_required( $post ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
     //WooCommerce Helper Function
     public static function get_product_variation( $product_id = false ) {
 		return wc_get_product( get_the_ID() );
@@ -3205,5 +3267,53 @@ class Helper
 		}
 
 		return $acf_sub_fields_by_repeater;
+	}
+
+	/**
+	 * Cookie consent settings for a widget that loads YouTube or Vimeo players from
+	 * JavaScript, or an empty array when no consent plugin asks for consent.
+	 *
+	 * Only the consent plugin is detected here. The visitor's choice is read in the
+	 * browser (see src/js/view/_video-consent.js), so a cached page never carries
+	 * another visitor's decision.
+	 *
+	 * @param string $widget   Widget slug, e.g. 'filterable-gallery' or 'sticky-video'.
+	 * @param array  $settings Widget settings.
+	 *
+	 * @return array
+	 */
+	public static function eael_video_consent_settings( $widget, $settings ) {
+		/**
+		 * Filters whether a widget's YouTube and Vimeo players wait for cookie consent.
+		 *
+		 * Return [ 'required' => true ] (optionally with 'notice', 'unavailable' and
+		 * 'button' texts) to turn the check on for a consent plugin other than Complianz.
+		 * The browser side is decided by the eael.videoConsent.blocked JS filter.
+		 *
+		 * @param array  $consent  [ 'required' => true ] when Complianz is active, else [].
+		 * @param string $widget   Widget slug.
+		 * @param array  $settings Widget settings.
+		 */
+		$consent = apply_filters( 'eael/video-consent', defined( 'CMPLZ_VERSION' ) ? [ 'required' => true ] : [], $widget, $settings );
+
+		if ( ! is_array( $consent ) || empty( $consent['required'] ) ) {
+			return [];
+		}
+
+		// A lightbox closes for the consent banner, so the visitor opens the video again;
+		// an inline player (Sticky Video) appears by itself once consent is given.
+		$notice = 'filterable-gallery' === $widget
+			? __( 'This video is blocked until you accept the matching cookies. Accept them in the consent settings, then open the video again.', 'essential-addons-for-elementor-lite' )
+			: __( 'This video is blocked until you accept the matching cookies. It loads as soon as you accept them in the consent settings.', 'essential-addons-for-elementor-lite' );
+
+		return array_merge(
+			[
+				'notice'      => $notice,
+				'unavailable' => __( 'Cookie preferences are still loading. Please close this window and try again.', 'essential-addons-for-elementor-lite' ),
+				'button'      => __( 'Manage consent', 'essential-addons-for-elementor-lite' ),
+			],
+			$consent,
+			[ 'required' => true ]
+		);
 	}
 }
