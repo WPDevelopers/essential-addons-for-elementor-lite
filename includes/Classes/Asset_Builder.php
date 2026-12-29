@@ -474,6 +474,7 @@ class Asset_Builder {
                 'fg_mfp_counter_text' => apply_filters( 'eael/filterble-gallery/mfp-counter-text', __( 'of', 'essential-addons-for-elementor-lite' ) ),
 			],
 			'page_permalink'     => get_the_permalink(),
+			'redirect_hosts'     => self::get_redirect_hosts(),
 			'cart_redirectition' => get_option( 'woocommerce_cart_redirect_after_add' ),
 			'cart_page_url'      => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '',
 			'el_breakpoints'     => ( isset( Plugin::$instance->breakpoints ) && method_exists( Plugin::$instance->breakpoints, 'get_breakpoints_config' ) ) ? Plugin::$instance->breakpoints->get_breakpoints_config() : '',
@@ -527,6 +528,24 @@ class Asset_Builder {
 
 
 
+
+	/**
+	 * Hosts a front-end script may send the visitor to: the site's own hosts
+	 * plus the ones added through the core `allowed_redirect_hosts` filter,
+	 * the same list `wp_validate_redirect()` accepts.
+	 *
+	 * @return string[]
+	 */
+	public static function get_redirect_hosts() {
+		$hosts = [
+			wp_parse_url( home_url(), PHP_URL_HOST ),
+			wp_parse_url( site_url(), PHP_URL_HOST ),
+		];
+		$hosts = apply_filters( 'allowed_redirect_hosts', array_values( array_filter( $hosts ) ), '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter.
+		$hosts = array_filter( (array) $hosts, 'is_string' );
+
+		return array_values( array_unique( array_map( 'strtolower', $hosts ) ) );
+	}
 
 	/**
 	 * Version for a generated eael-{post_id}.css/js file.
