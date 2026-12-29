@@ -106,6 +106,10 @@ Also refuse `git push --force` to any shared branch. `--force-with-lease` to you
 
 ## Phase 7 — Create the PR
 
+### Title
+
+`<type>(<area>): <summary> (#<issue>)`. The title always ends with the number of the GitHub issue it solves, for example `fix(adv-tabs): label the mobile layout switch by what it does (#1043)`. Several issues: `(#1043, #1045)`. If there is no issue number, ask for it. Only a release PR (`dev` into `master`) has none.
+
 ### Write the QA hand-off
 
 QA tests from the PR body alone, so the body must say everything QA needs. Write it from the diff and from the callers of the changed code (read them; don't guess), not from memory.
@@ -122,7 +126,7 @@ QA tests from the PR body alone, so the body must say everything QA needs. Write
 Use harmless test data only. Security fixes: the details go in the private PR only, never in a public PR, issue or comment.
 
 ```bash
-gh pr create --title "<type>: <summary>" --body "$(cat <<'EOF'
+gh pr create --title "<type>(<area>): <summary> (#<issue>)" --body "$(cat <<'EOF'
 ## Summary
 - <1–3 bullets — what changed and why>
 
