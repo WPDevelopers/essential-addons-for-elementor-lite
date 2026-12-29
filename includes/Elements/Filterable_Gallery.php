@@ -956,7 +956,8 @@ class Filterable_Gallery extends Widget_Base
                     'link' => esc_html__('Link', 'essential-addons-for-elementor-lite'),
                 ],
                 'condition' => [
-                    'eael_section_fg_full_image_clickable'    => 'yes'
+                    'eael_section_fg_full_image_clickable'    => 'yes',
+                    'eael_fg_caption_style'                   => [ 'hoverer', 'card', 'layout_3' ],
                 ]
             ]
         );
