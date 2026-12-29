@@ -1504,14 +1504,18 @@ class Adv_Tabs extends Widget_Base
             [
                 'label' => esc_html__('Responsive Controls', 'essential-addons-for-elementor-lite'),
                 'tab' => Controls_Manager::TAB_STYLE,
+                'condition' => [
+                    'eael_adv_tab_layout' => 'eael-tabs-horizontal',
+                ],
             ]
         );
 
         $this->add_control(
             'responsive_vertical_layout',
             [
-                'label' => __('Vertical Layout', 'essential-addons-for-elementor-lite'),
+                'label' => __('Side by Side on Mobile', 'essential-addons-for-elementor-lite'),
                 'type' => Controls_Manager::SWITCHER,
+                'description' => __('Show tabs side by side on small screens (below 768px). Turn off to stack them, one tab per row.', 'essential-addons-for-elementor-lite'),
                 'label_on' => __('Yes', 'essential-addons-for-elementor-lite'),
                 'label_off' => __('No', 'essential-addons-for-elementor-lite'),
                 'return_value' => 'yes',
@@ -1619,7 +1623,11 @@ class Adv_Tabs extends Widget_Base
             $this->add_render_attribute('eael_tab_wrapper', 'class', 'active-caret-on');
         }
 
-        if ($settings['responsive_vertical_layout'] != 'yes') {
+        // The control ID predates its label: 'yes' means side by side on mobile, so the
+        // stacking class belongs on the off value. Saved widgets rely on this. (#1043)
+        // Read the saved value: display settings return null while the control is hidden
+        // (Vertical layout), and the class would then also stack tabs nested inside.
+        if ( 'yes' !== $this->get_settings( 'responsive_vertical_layout' ) ) {
             $this->add_render_attribute('eael_tab_wrapper', 'class', 'responsive-vertical-layout');
         }
 
