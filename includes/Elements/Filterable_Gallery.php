@@ -4906,6 +4906,11 @@ class Filterable_Gallery extends Widget_Base
             'mobile_scroll_offset' => isset( $settings['eael_fg_mobile_scroll_offset'] ) ? (int) $settings['eael_fg_mobile_scroll_offset'] : 0,
         ];
         
+        $video_consent = Helper::eael_video_consent_settings( 'filterable-gallery', $settings );
+        if ( $video_consent ) {
+            $gallery_settings['video_consent'] = $video_consent;
+        }
+
         if ( Plugin::$instance->editor->is_edit_mode()) {
             $gallery_settings['post_id'] =  Plugin::$instance->editor->get_post_id();
         } else {

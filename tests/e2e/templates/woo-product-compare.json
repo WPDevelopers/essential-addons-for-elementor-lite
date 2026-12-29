@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ea0e0001",
+    "elType": "section",
+    "settings": [],
+    "elements": [
+      {
+        "id": "ea0e0002",
+        "elType": "column",
+        "settings": {
+          "_column_size": 100
+        },
+        "elements": [
+          {
+            "id": "ea0e0003",
+            "elType": "widget",
+            "widgetType": "eael-woo-product-compare",
+            "settings": {
+              "fields": [
+                { "_id": "ea0e0f01", "field_type": "title", "field_label": "Title" },
+                { "_id": "ea0e0f02", "field_type": "price", "field_label": "Price" },
+                { "_id": "ea0e0f03", "field_type": "sku", "field_label": "SKU" }
+              ]
+            },
+            "elements": []
+          }
+        ]
+      }
+    ]
+  }
+]

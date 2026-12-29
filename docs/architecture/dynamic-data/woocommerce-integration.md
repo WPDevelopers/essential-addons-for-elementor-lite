@@ -275,8 +275,15 @@ What the handlers answer:
 - A grouped product counts as added when at least one child was. The answer is then a success whose `notices` explain the children that were refused.
 - The frontend has to handle the refusal: [`quick-view.js`](../../../src/js/view/quick-view.js) and [`woo-product-carousel.js`](../../../src/js/view/woo-product-carousel.js) clear the loading state and print `notices` above the form (`.eael-add-to-cart-notices`), and "Buy Now" does not go to checkout.
 - A validator from another plugin sees the request as EA sends it. Quick View posts the form fields inside `cart_item_data`, not as top-level POST fields, so a validator that reads its own fields from `$_POST` does not find them.
+- The validator always sees a variation as a variation of its parent product. A variation ID sent as the product ID (any handler branch, a grouped child included) is turned into the parent product ID plus the variation ID first, the way `WC()->cart->add_to_cart()` reads it. A variation sent under a product that is not its parent, or whose parent product no longer exists, is refused with "Sorry, this product cannot be purchased." The parent is resolved by `Helper::eael_get_variation_parent_id()`.
 
 Covered by [`tests/e2e/specs/woo-add-to-cart-ajax.spec.ts`](../../../tests/e2e/specs/woo-add-to-cart-ajax.spec.ts) and [`tests/e2e/specs/woo-quick-view.spec.ts`](../../../tests/e2e/specs/woo-quick-view.spec.ts).
+
+### Quick View and the compare table show what the shop shows
+
+Quick View (`eael_product_quickview_popup`) and the compare table (`eael_product_grid` AJAX and the Product Compare widget's render) answer with a product's title, price and SKU, so each product passes `Helper::eael_product_readable()` first. The product has to be visible in the catalog, published, and not behind a password the visitor has not entered. A variation has no status or password of its own that the shop uses, so its parent product is checked the same way, and a variation without a parent product is never shown. Users who can edit a post skip its status and password checks. Use the same helper for any new handler that returns a product's details for an ID from the request.
+
+Covered by [`tests/e2e/specs/woo-product-details-ajax.spec.ts`](../../../tests/e2e/specs/woo-product-details-ajax.spec.ts).
 
 ### Cart fragments mismatch between WC core and EA
 
